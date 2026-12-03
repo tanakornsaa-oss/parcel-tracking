@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parcel Delivery &amp; Tracking System — ต้นแบบระบบติดตามพัสดุ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0B1437; --navy2:#14246B; --ink:#0F1B3D; --muted:#56638A; --line:#DDE3F5;
+  --bg:#F3F5FC; --card:#FFFFFF; --accent:#2B5EEA; --accent-ink:#2149C4; --accent-soft:#E6ECFF;
+  --amber:#FDF1D3; --amber-ink:#7A4E00; --green:#DDF5E8; --green-ink:#14724A;
+  --violet:#EEE8FF; --violet-ink:#5232B8; --red:#FDE4E4; --red-ink:#A12626;
+  --r:18px; --shadow:0 1px 2px rgba(11,20,55,.06),0 10px 28px rgba(11,20,55,.07);
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans Thai',Tahoma,system-ui,sans-serif;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:'Prompt','Noto Sans Thai',Tahoma,sans-serif;margin:0;line-height:1.3}
+p{margin:0}
+button{font:inherit}
+.skip{position:absolute;left:-999px;top:8px;background:#fff;color:var(--ink);padding:8px 14px;border-radius:10px;z-index:99}
+.skip:focus{left:12px}
+:focus-visible{outline:3px solid #7FA2FF;outline-offset:2px}
+
+/* ---------- header ---------- */
+.top{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 58%,#2447B8 100%);color:#F3F6FF}
+.top-in{max-width:1200px;margin:0 auto;padding:20px 24px 0}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand-l{display:flex;align-items:center;gap:14px}
+.logo{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.14);display:grid;place-items:center;flex:none}
+.brand h1{font-size:22px;font-weight:600;letter-spacing:.2px}
+.brand p{color:#C9D4F5;font-size:14px}
+.brand-r{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.clock{font-family:var(--mono);font-size:13px;background:rgba(255,255,255,.12);padding:6px 12px;border-radius:999px;color:#E4EBFF}
+.switch{display:flex;align-items:center;gap:8px;font-size:14px;color:#DCE6FF;cursor:pointer}
+.switch input{width:18px;height:18px;accent-color:#7FA2FF}
+.btn{font-weight:600;border-radius:12px;padding:10px 18px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;transition:background .15s,transform .05s,box-shadow .15s}
+.btn:hover{background:#F3F6FF}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(43,94,234,.28)}
+.btn.primary:hover{background:#244FCB}
+.btn.ghost{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28);color:#fff;padding:7px 14px;font-size:14px}
+.btn.ghost:hover{background:rgba(255,255,255,.18)}
+.btn.mini{padding:5px 12px;font-size:14px;border-radius:10px}
+.btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.nav{display:flex;gap:4px;overflow-x:auto;padding-top:18px;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.tab{appearance:none;border:0;background:transparent;color:#C9D4F5;padding:11px 20px 12px;border-radius:14px 14px 0 0;cursor:pointer;white-space:nowrap;text-align:left;line-height:1.35}
+.tab b{display:block;font-weight:600;font-size:16px}
+.tab small{display:block;font-size:12.5px;opacity:.85}
+.tab:hover{background:rgba(255,255,255,.08);color:#fff}
+.tab[aria-current=page]{background:var(--bg);color:var(--ink)}
+.tab[aria-current=page] small{color:var(--muted);opacity:1}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1200px;margin:0 auto;padding:24px 24px 150px;outline:none}
+.stack{display:grid;gap:20px}
+.stack>*,.grid2>*,.grid-intake>*,.card{min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px 24px}
+.card h2{font-size:20px;font-weight:600;margin-bottom:14px}
+.card h3{font-size:17px;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.grid-intake{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;align-items:start}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono)}
+.sub{font-size:13.5px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.grow{flex:1}
+code.fn{font-family:var(--mono);font-size:12.5px;font-weight:500;color:var(--accent-ink);background:var(--accent-soft);padding:1px 7px;border-radius:7px;white-space:nowrap}
+body.fields-off .fn{display:none}
+.tag{display:inline-block;font-family:var(--mono);font-size:13px;background:#F3F5FC;border:1px solid var(--line);padding:1px 9px;border-radius:8px}
+
+/* ---------- chips ---------- */
+.chip{display:inline-flex;align-items:center;gap:7px;padding:2px 13px 2px 4px;border-radius:999px;font-weight:600;font-size:14px;white-space:nowrap}
+.chip i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:rgba(255,255,255,.75)}
+.st-0{background:var(--accent-soft);color:var(--accent-ink)}
+.st-1{background:var(--violet);color:var(--violet-ink)}
+.st-2{background:var(--amber);color:var(--amber-ink)}
+.st-3{background:var(--green);color:var(--green-ink)}
+.chip.rt{padding:2px 13px}
+.rt-wait{background:#EEF1FA;color:#44527E}
+.rt-run{background:var(--amber);color:var(--amber-ink)}
+.rt-done{background:var(--green);color:var(--green-ink)}
+.chips-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:var(--accent-soft);border:1px solid #CBD8FF;border-radius:14px;padding:10px 16px}
+.chipbtn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:5px 12px;font-weight:600;font-size:14px;cursor:pointer;color:var(--ink)}
+.chipbtn small{font-weight:500;color:var(--muted);font-size:13px}
+.chipbtn:hover{background:#F3F6FF;border-color:#B9C6F0}
+.chipbtn[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chipbtn[aria-pressed=true] small{color:#C9D4F5}
+
+/* ---------- forms ---------- */
+.field{display:grid;gap:6px;align-content:start}
+.field label,.party legend{font-weight:600;font-size:14.5px;color:#27335E}
+.inp{width:100%;font:inherit;padding:11px 14px;border:1.5px solid #C9D2EE;border-radius:12px;background:#fff;color:var(--ink);min-height:46px}
+.inp:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(43,94,234,.16)}
+.inp.bad{border-color:#D14343;background:#FFF8F8}
+.msg{color:var(--red-ink);font-size:13.5px;font-weight:500}
+.srch{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.srch .field{flex:1;min-width:230px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
+.party{border:1px solid var(--line);border-radius:14px;padding:14px 16px 16px;margin:0;display:grid;gap:12px;background:#FAFBFF}
+.party legend{padding:0 8px}
+.seg{display:inline-flex;background:#E9EDFA;border-radius:12px;padding:3px;width:max-content}
+.seg button{border:0;background:transparent;padding:6px 14px;border-radius:9px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer}
+.seg button.on{background:#fff;color:var(--accent-ink);box-shadow:0 1px 4px rgba(11,20,55,.14)}
+.seg button small{font-weight:500;font-size:12px;margin-left:2px;opacity:.7}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.hint{margin-top:12px;font-size:14.5px;color:var(--muted)}
+.hint.warn{color:var(--amber-ink);background:var(--amber);padding:8px 12px;border-radius:10px}
+.hint a,.link{color:var(--accent-ink);font-weight:600;cursor:pointer;background:none;border:0;padding:0;text-decoration:underline}
+.ok-card{background:#EAF8F0;border:1px solid #BFE6CF;border-radius:14px;padding:16px 18px;margin-bottom:18px}
+.ok-card b.big{font-family:var(--mono);font-size:22px;color:var(--green-ink)}
+
+/* ---------- stepper ---------- */
+.stepper{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);margin:22px 0 4px;padding:0}
+.stepper li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:0 6px}
+.stepper li::before{content:"";position:absolute;top:17px;left:-50%;width:100%;height:4px;background:#D5DCF2}
+.stepper li:first-child::before{display:none}
+.stepper li.done::before,.stepper li.now::before{background:var(--accent)}
+.stepper .dot{position:relative;z-index:1;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#fff;border:3px solid #C9D2EE;color:var(--muted)}
+.stepper li.done .dot{background:var(--accent);border-color:var(--accent);color:#fff}
+.stepper li.now .dot{border-color:var(--accent);color:var(--accent-ink);box-shadow:0 0 0 6px var(--accent-soft)}
+.stepper li.fin .dot{background:#1F8F5F;border-color:#1F8F5F;color:#fff;box-shadow:0 0 0 6px var(--green)}
+.stepper .lbl{font-size:13.5px;color:var(--muted);line-height:1.35}
+.stepper .lbl b{display:block;color:var(--ink);font-size:15px;font-weight:600}
+
+/* ---------- key/value + timeline ---------- */
+.kv{margin:0;display:grid;gap:12px}
+.kv > div{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:baseline}
+.kv dt{color:var(--muted);font-size:14.5px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.kv dd{margin:0;font-weight:500}
+.timeline{list-style:none;margin:0;padding:0}
+.tl-item{position:relative;padding:0 0 24px 38px}
+.tl-item::before{content:"";position:absolute;left:12px;top:22px;bottom:-2px;width:3px;background:#D5DCF2}
+.tl-item:last-child{padding-bottom:0}
+.tl-item:last-child::before{display:none}
+.tl-dot{position:absolute;left:2px;top:3px;width:23px;height:23px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 2px currentColor;background:currentColor}
+.tl-item.tl-0 .tl-dot{color:#2B5EEA}.tl-item.tl-1 .tl-dot{color:#6C4DE0}.tl-item.tl-2 .tl-dot{color:#D18A00}.tl-item.tl-3 .tl-dot{color:#1F8F5F}
+.tl-head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.tl-time{font-family:var(--mono);font-size:13.5px;color:var(--muted)}
+.tl-line{font-size:15px;margin-top:3px}
+.tl-line span.k{color:var(--muted)}
+
+/* ---------- tables ---------- */
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:15px;min-width:640px}
+.tbl th{background:#F3F5FC;text-align:left;font-weight:600;padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:bottom}
+.tbl td{padding:12px 14px;border-bottom:1px solid #E8ECF8;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr:hover td{background:#F8FAFF}
+.tbl .num{font-family:var(--mono);font-size:14px}
+.tbl .nw{white-space:nowrap}
+.tbl th small{display:block;font-family:var(--mono);font-weight:400;font-size:11.5px;color:var(--muted)}
+.tbl th .keybadge{font-family:var(--mono);font-size:11px;font-weight:600;color:#fff;background:var(--accent);border-radius:6px;padding:0 6px;margin-left:6px}
+.tbl th .keybadge.fk{background:#6C4DE0}
+.tbl .empty{text-align:center;color:var(--muted);padding:26px}
+.tbl tr.flash td{animation:flash 2.4s ease-out 1}
+@keyframes flash{from{background:#FFF1B8}to{background:transparent}}
+.null{color:#9AA5C8;font-style:italic;font-size:13px}
+.link-trk{font-family:var(--mono);font-weight:600;color:var(--accent-ink);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.cell-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* ---------- kpi / routes ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px 22px 16px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.kpi::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--accent),#7A4DFF)}
+.kpi .t{color:var(--muted);font-size:14.5px;font-weight:500}
+.kpi b{display:block;font-family:'Prompt',sans-serif;font-size:42px;line-height:1.15;margin:4px 0 2px}
+.kpi .s{color:var(--muted);font-size:13.5px}
+.tabs-row{display:flex;gap:10px;flex-wrap:wrap}
+.rtab{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:8px 16px;font-weight:600;cursor:pointer;color:var(--ink)}
+.rtab:hover{border-color:#B9C6F0}
+.rtab[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
+.routebox{display:grid;gap:6px;background:#F7F9FF;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.progress{height:10px;border-radius:99px;background:#E3E8F7;overflow:hidden}
+.progress span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#1F8F5F);border-radius:99px;transition:width .4s}
+.rcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
+.rcard{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:8px;background:#fff}
+.inline-sel{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.inline-sel select{font:inherit;padding:5px 10px;border:1.5px solid #C9D2EE;border-radius:10px;background:#fff}
+.dbnote{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:14.5px;margin-bottom:12px}
+
+/* ---------- dock (SQL log) ---------- */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:50;pointer-events:none}
+.dock-in{max-width:1200px;margin:0 auto;background:#0F1B3D;color:#DCE4FF;border-radius:16px 16px 0 0;box-shadow:0 -10px 34px rgba(8,14,40,.35);pointer-events:auto}
+.dock-bar{display:flex;align-items:center;gap:14px;padding:6px 14px;min-height:48px}
+.dock-toggle{background:none;border:0;color:#fff;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 4px;border-radius:8px}
+.dock-ico{display:inline-block;transition:transform .2s}
+.dock.closed .dock-ico{transform:rotate(180deg)}
+.count{background:#2B5EEA;border-radius:99px;padding:0 9px;font-size:13px;font-family:var(--mono)}
+.count.pulse{animation:pulse 1.3s ease-out 1}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(127,162,255,.95)}100%{box-shadow:0 0 0 14px rgba(127,162,255,0)}}
+.dock-hint{font-size:13.5px;color:#A9B8EA}
+.btn-mini{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:9px;padding:3px 11px;font-size:13px;cursor:pointer}
+.btn-mini:hover{background:rgba(255,255,255,.2)}
+.dock-body{max-height:38vh;overflow:auto;padding:0 16px 16px}
+.dock.closed .dock-body{display:none}
+body.dock-open .wrap{padding-bottom:calc(38vh + 96px)}
+.q{border-top:1px solid rgba(255,255,255,.12);padding:12px 0 2px}
+.q-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.q-h b{font-weight:600}
+.q-h time{font-family:var(--mono);font-size:12.5px;color:#9FB0E8}
+.q pre{margin:0;font-family:var(--mono);font-size:13.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;color:#DCE4FF}
+.q .k{color:#8FB0FF;font-weight:500}.q .s{color:#F6C177}
+.dock-empty{color:#A9B8EA;padding:6px 0 8px}
+.toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-16px);background:#0F1B3D;color:#fff;padding:11px 20px;border-radius:14px;box-shadow:0 12px 30px rgba(8,14,40,.35);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;max-width:min(92vw,620px);font-weight:500}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.warn{background:#7A4E00}
+
+/* ---------- login / สิทธิ์การใช้งาน ---------- */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+[hidden]{display:none!important}
+.login{display:none;min-height:100vh;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--bg)}
+body.auth-off .login{display:grid}
+body.auth-off .top,body.auth-off .wrap,body.auth-off .dock,body.auth-off .skip{display:none}
+body.role-user .dock{display:none}
+body.role-user .wrap{padding-bottom:48px}
+.nav-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:18px}
+.nav-row .nav{padding-top:0;flex:1;min-width:0}
+.userbox{flex:none;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:4px 5px 4px 14px;color:#fff}
+.ub-ico{font-size:18px;line-height:1}
+.ub-txt{display:grid;line-height:1.25;text-align:left}
+.ub-txt b{font-size:14px;font-weight:600}
+.ub-txt small{font-size:12px;color:#C9D4F5}
+.userbox .btn.ghost{padding:5px 13px;font-size:13.5px;border-radius:999px}
+.lg-side{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 58%,#2447B8 100%);color:#F3F6FF;padding:56px clamp(28px,6vw,80px);display:flex;flex-direction:column;justify-content:space-between;gap:40px}
+.lg-side .logo{width:54px;height:54px;border-radius:16px}
+.lg-side h1{font-size:clamp(26px,3.1vw,40px);font-weight:600;line-height:1.25;margin-top:24px}
+.lg-side .lead{color:#C9D4F5;font-size:17px;margin-top:12px;max-width:36ch}
+.lg-steps{list-style:none;margin:0;padding:0;display:grid}
+.lg-steps li{position:relative;display:flex;align-items:center;gap:16px;padding:0 0 22px}
+.lg-steps li:last-child{padding-bottom:0}
+.lg-steps li::before{content:"";position:absolute;left:17px;top:38px;bottom:0;width:3px;background:rgba(255,255,255,.22)}
+.lg-steps li:last-child::before{display:none}
+.lg-steps .n{position:relative;z-index:1;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#1B2F7E;border:2px solid rgba(255,255,255,.45)}
+.lg-steps li:last-child .n{background:#1F8F5F;border-color:#1F8F5F}
+.lg-steps b{display:block;font-weight:600;font-size:16px;line-height:1.3}
+.lg-steps small{display:block;color:#B7C5F2;font-size:13.5px}
+.lg-foot{color:#A9B8EA;font-size:13.5px;max-width:48ch;line-height:1.6}
+.lg-main{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:28px 24px;min-width:0}
+.lg-card{width:100%;max-width:500px;padding:24px 28px 18px}
+.lg-card h2{font-size:26px;margin-bottom:2px}
+.lg-roles{border:0;margin:14px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;min-width:0}
+.role-card{position:relative;display:block;cursor:pointer}
+.rc-in{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.rc-body{position:relative;display:grid;gap:5px;align-content:start;height:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px 12px;background:#fff;transition:border-color .15s,background .15s,box-shadow .15s}
+.rc-top{display:flex;align-items:center;gap:8px;padding-right:26px}
+.rc-ico{font-size:20px;line-height:1}
+.rc-body b{font-weight:600;font-size:16px;line-height:1.3}
+.rc-body small{color:var(--muted);font-size:13px;line-height:1.45}
+.rc-in:hover + .rc-body{border-color:#B9C6F0}
+.rc-in:checked + .rc-body{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 3px rgba(43,94,234,.14)}
+.rc-in:checked + .rc-body b{color:var(--accent-ink)}
+.rc-in:checked + .rc-body::after{content:"✓";position:absolute;right:11px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center}
+.rc-in:focus-visible + .rc-body{outline:3px solid #7FA2FF;outline-offset:2px}
+.lg-form{display:grid;gap:12px;margin-top:14px}
+.pw{position:relative}
+.pw .inp{padding-right:82px}
+.pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:#EEF1FA;color:var(--accent-ink);font-weight:600;font-size:13.5px;border-radius:9px;padding:6px 13px;cursor:pointer}
+.pw-toggle:hover{background:#E3E8FB}
+.lg-err{background:var(--red);border-radius:10px;padding:8px 12px}
+.lg-err:empty{display:none}
+.lg-submit{width:100%;padding:13px 18px;font-size:16px}
+.demo-box{margin-top:16px;padding-top:14px;border-top:1px dashed #C9D2EE}
+.demo-h{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;margin-bottom:8px}
+.acct-list{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.acct{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#FAFBFF;border:1px solid var(--line);border-radius:12px;padding:7px 12px;cursor:pointer;color:var(--ink)}
+.acct:hover{background:#F3F6FF;border-color:#B9C6F0}
+.acct-ico{font-size:20px;flex:none;line-height:1.2}
+.acct-t{flex:1;min-width:0;display:block;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acct-t b{font-weight:600;font-size:15px}
+.acct-t small{color:var(--muted);font-size:13px;margin-left:8px}
+.acct code{font-family:var(--mono);font-size:12.5px;color:var(--accent-ink);background:var(--accent-soft);padding:2px 8px;border-radius:8px;white-space:nowrap}
+.lg-note{margin-top:10px;line-height:1.5;font-size:13px}
+.seg.lg-seg{display:grid;grid-template-columns:1fr 1fr;width:100%;margin:0 0 18px}
+.seg.lg-seg button{min-height:42px;font-size:15px}
+.lg-ok{margin-top:14px;padding:10px 14px;border:1px solid #BFE6CF;border-radius:12px;background:#EAF8F0;color:#14502F;font-size:14.5px;line-height:1.55}
+.lg-ok b{font-family:var(--mono);font-weight:600;color:var(--green-ink)}
+.lg-form .party{min-width:0;padding:12px 16px 16px}
+.lg-form .field .sub{font-size:13px;line-height:1.45}
+.lg-switch{margin-top:14px;text-align:center;font-size:14.5px;color:var(--muted)}
+
+@media (min-width:901px) and (max-height:800px){
+  .lg-main{padding-top:16px;padding-bottom:16px}
+  .lg-side{padding-top:36px;padding-bottom:36px}
+}
+@media (max-width:900px){
+  .grid2,.grid-intake{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .login{grid-template-columns:1fr;min-height:0}
+  .lg-side{padding:22px 20px 24px;gap:0}
+  .lg-side .logo{width:44px;height:44px;border-radius:14px}
+  .lg-side h1{font-size:22px;margin-top:14px}
+  .lg-side .lead{font-size:15px;margin-top:6px}
+  .lg-steps,.lg-foot{display:none}
+  .lg-main{padding:22px 14px 36px;align-items:start}
+}
+/* ช่วงที่คอลัมน์ฟอร์มแคบ: แสดงบัญชีตัวอย่างเป็น 2 บรรทัด และให้รหัสผ่านตัวอย่างลงบรรทัดล่าง */
+@media (max-width:480px), (min-width:901px) and (max-width:1100px){
+  .acct{flex-wrap:wrap;row-gap:6px}
+  .acct-t{display:grid;white-space:normal;flex:1 1 150px}
+  .acct-t small{margin-left:0}
+  .acct code{margin-left:32px}
+}
+@media (min-width:901px) and (max-width:1100px){
+  .login{grid-template-columns:minmax(0,.8fr) minmax(0,1fr)}
+  .lg-side{padding-left:32px;padding-right:32px}
+  .lg-roles{grid-template-columns:1fr}
+  .lg-main{padding-left:16px;padding-right:16px}
+}
+@media (max-width:480px){
+  .lg-card{padding:22px 18px 20px}
+  .lg-roles{grid-template-columns:1fr}
+  .userbox{padding-left:12px}
+}
+@media (max-width:640px){
+  .wrap{padding:16px 14px 150px}
+  .top-in{padding:16px 14px 0}
+  .form-grid{grid-template-columns:1fr}
+  .kv > div{grid-template-columns:1fr;gap:2px}
+  .stepper .lbl{font-size:12px}.stepper .lbl b{font-size:13px}
+  .brand h1{font-size:18px}
+  .brand p{display:none}
+  .dock-hint{display:none}
+  .card{padding:18px 16px}
+  .nav-row{flex-direction:column-reverse;align-items:stretch;gap:12px;padding-top:14px}
+  .nav-row .nav{flex:none}
+  .userbox{justify-content:space-between}
+  .ub-txt{flex:1;min-width:0}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#app">ข้ามไปที่เนื้อหา</a>
+<div class="login" id="login"></div>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <div class="brand-l">
+        <div class="logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5v-7Z"/><path d="m3 8.5 9 5.5 9-5.5M12 14v7"/></svg>
+        </div>
+        <div>
+          <h1>Parcel Delivery &amp; Tracking System</h1>
+          <p>ต้นแบบระบบติดตามการขนส่งพัสดุ · ทุกหน้าจอใช้ฐานข้อมูล 9 ตารางเดียวกัน</p>
+        </div>
+      </div>
+      <div class="brand-r">
+        <span class="clock" id="clock" title="เวลาในระบบจำลอง"></span>
+        <label class="switch"><input type="checkbox" id="fields-toggle" checked><span>แสดงชื่อฟิลด์</span></label>
+        <button class="btn ghost" id="reset-btn" type="button">รีเซ็ตข้อมูล</button>
+      </div>
+    </div>
+    <div class="nav-row">
+      <nav class="nav" id="nav" aria-label="เลือกหน้าจอ"></nav>
+      <div class="userbox" id="userbox"></div>
+    </div>
+  </div>
+</header>
+<main class="wrap" id="app" tabindex="-1"></main>
+<section class="dock closed" id="dock" aria-label="บันทึกคำสั่ง SQL"></section>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px">หน้านี้ต้องเปิดใช้งาน JavaScript</p></noscript>
+
+<script>
+(function(){
+'use strict';
+
+/* =====================================================================
+   1) โครงสร้างตาราง (8 ตารางตาม Data Dictionary + USER_ACCOUNT ตารางที่ 9 สำหรับบัญชีผู้ใช้) + ข้อมูลตัวอย่าง
+   ===================================================================== */
+const STATUS = ['รับเข้าระบบ','คัดแยกที่ศูนย์','กำลังนำส่ง','ส่งสำเร็จ'];
+const SCHEMA = {
+  BRANCH:        [['branch_id','INT IDENTITY(1,1)','PK'],['branch_name','VARCHAR(100)'],['province','VARCHAR(50)'],['phone','VARCHAR(15)']],
+  CUSTOMER:      [['customer_id','INT IDENTITY(1,1)','PK'],['full_name','VARCHAR(100)'],['phone','VARCHAR(15)'],['address','VARCHAR(255)']],
+  PARCEL:        [['parcel_id','INT IDENTITY(1,1)','PK'],['tracking_no','VARCHAR(20) UNIQUE'],['sender_id','INT','FK'],['receiver_id','INT','FK'],['origin_branch_id','INT','FK'],['weight_kg','DECIMAL(6,2)'],['current_status','VARCHAR(50)'],['created_at','DATETIME']],
+  TRACKING_EVENT:[['parcel_id','INT','PK, FK'],['event_seq','INT','PK'],['event_time','DATETIME'],['location_text','VARCHAR(150)'],['event_status','VARCHAR(50)'],['remark','VARCHAR(255) NULL']],
+  DRIVER:        [['driver_id','INT IDENTITY(1,1)','PK'],['branch_id','INT','FK'],['full_name','VARCHAR(100)'],['phone','VARCHAR(15)'],['license_no','VARCHAR(20) UNIQUE']],
+  VEHICLE:       [['vehicle_id','INT IDENTITY(1,1)','PK'],['driver_id','INT NULL','FK'],['plate_no','VARCHAR(20) UNIQUE'],['vehicle_type','VARCHAR(50)'],['vehicle_status','VARCHAR(30)']],
+  DELIVERY_ROUTE:[['route_id','INT IDENTITY(1,1)','PK'],['driver_id','INT','FK'],['route_date','DATE'],['route_name','VARCHAR(100)'],['route_status','VARCHAR(30)']],
+  ROUTE_PARCEL:  [['route_id','INT','PK, FK'],['parcel_id','INT','PK, FK'],['delivery_seq','INT'],['delivery_result','VARCHAR(50)']],
+  USER_ACCOUNT:  [['account_id','INT IDENTITY(1,1)','PK'],['customer_id','INT NULL UNIQUE','FK'],['username','VARCHAR(20) UNIQUE'],['password_hash','VARCHAR(100)'],['role','VARCHAR(20)']]
+};
+const TABLE_NOTE = {
+  BRANCH:'ข้อมูลสาขาขนส่ง', CUSTOMER:'ข้อมูลลูกค้า (ใช้ทั้งผู้ส่งและผู้รับ)', PARCEL:'ข้อมูลพัสดุ (มีสถานะล่าสุดอยู่ในตารางนี้)',
+  TRACKING_EVENT:'ประวัติสถานะการติดตามพัสดุ (Weak Entity: คีย์หลัก = parcel_id + event_seq)',
+  DRIVER:'ข้อมูลพนักงานขับรถ', VEHICLE:'ข้อมูลยานพาหนะ (driver_id เป็น NULL ได้)',
+  DELIVERY_ROUTE:'ข้อมูลรอบ/เส้นทางการจัดส่ง', ROUTE_PARCEL:'ตารางเชื่อมรอบจัดส่งกับพัสดุ (แปลงจากความสัมพันธ์ M:N)',
+  USER_ACCOUNT:'บัญชีเข้าสู่ระบบ (เก็บรหัสผ่านเป็นค่าแฮช) 1 ลูกค้ามีได้ 1 บัญชี · customer_id เป็น NULL ได้ (บัญชีแอดมินไม่ใช่ลูกค้า)'
+};
+const TABLES = Object.keys(SCHEMA);
+
+/* ---------- แฮชรหัสผ่าน ---------- */
+// SHA-256 แบบซิงโครนัส เขียนเองเพื่อให้หน้าเดียวทำงานได้โดยไม่พึ่งไลบรารี ใช้แฮชรหัสผ่านพร้อม salt สุ่มของแต่ละบัญชี
+// ต้นแบบนี้ทำงานในเบราว์เซอร์เท่านั้น ระบบจริงต้องแฮชและตรวจรหัสผ่านที่เซิร์ฟเวอร์ ด้วยอัลกอริทึมที่ช้าโดยตั้งใจ เช่น bcrypt หรือ Argon2
+const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function sha256(msg){
+  const bytes = new TextEncoder().encode(msg), n = bytes.length, bits = n * 8;
+  const len = ((n + 9 + 63) >> 6) << 6, buf = new Uint8Array(len);
+  buf.set(bytes); buf[n] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(len - 8, Math.floor(bits / 4294967296)); dv.setUint32(len - 4, bits >>> 0);
+  let h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const w = new Uint32Array(64), rr = (x, k) => (x >>> k) | (x << (32 - k));
+  for (let o = 0; o < len; o += 64){
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+    for (let i = 16; i < 64; i++){
+      const a = w[i - 15], b = w[i - 2];
+      w[i] = (w[i - 16] + (rr(a, 7) ^ rr(a, 18) ^ (a >>> 3)) + w[i - 7] + (rr(b, 17) ^ rr(b, 19) ^ (b >>> 10))) | 0;
+    }
+    let [a, b, c, d, e, f, g, hh] = h;
+    for (let i = 0; i < 64; i++){
+      const t1 = (hh + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + SHA_K[i] + w[i]) | 0;
+      const t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      hh = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    h = [h[0] + a, h[1] + b, h[2] + c, h[3] + d, h[4] + e, h[5] + f, h[6] + g, h[7] + hh].map(x => x | 0);
+  }
+  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+const newSalt = () => {
+  try { const a = new Uint8Array(4); crypto.getRandomValues(a); return [...a].map(b => b.toString(16).padStart(2, '0')).join(''); }
+  catch (e) { return Math.floor(Math.random() * 4294967296).toString(16).padStart(8, '0'); }
+};
+const hashPw = (pw, salt) => `sha256$${salt}$${sha256(salt + ':' + pw)}`;      // รูปแบบที่เก็บ: sha256$<salt>$<แฮช 64 ตัวอักษร> = 80 ตัวอักษร
+const checkPw = (pw, stored) => { const p = String(stored).split('$'); return p.length === 3 && p[0] === 'sha256' && hashPw(pw, p[1]) === stored; };
+
+let DB, ID, LOG, clock, touched = new Set(), pulse = false;
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = (n, w = 2) => String(n).padStart(w, '0');
+const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const code = (p, n, w = 2) => `${p}-${pad(n, w)}`;
+const cB = id => code('B', id), cC = id => code('C', id), cD = id => code('D', id), cV = id => code('V', id), cP = id => code('P', id, 3);
+const byId = (t, k, v) => DB[t].find(r => r[k] === v);
+const branch = id => byId('BRANCH', 'branch_id', id);
+const cust = id => byId('CUSTOMER', 'customer_id', id);
+const driver = id => byId('DRIVER', 'driver_id', id);
+const parcelBy = tn => { const q = String(tn || '').trim().toUpperCase(); return q ? DB.PARCEL.find(p => p.tracking_no.toUpperCase() === q) : null; };
+const eventsOf = pid => DB.TRACKING_EVENT.filter(e => e.parcel_id === pid).sort((a, b) => a.event_seq - b.event_seq);
+const stepOf = p => STATUS.indexOf(p.current_status);
+const latestRoute = pid => { const l = DB.ROUTE_PARCEL.filter(x => x.parcel_id === pid).sort((a, b) => a.route_id - b.route_id); return l[l.length - 1] || null; };
+const vehicleOf = did => DB.VEHICLE.find(v => v.driver_id === did) || null;
+const routeCode = r => `R-${r.route_date.replace(/-/g, '')}-${pad(DB.DELIVERY_ROUTE.filter(x => x.route_date === r.route_date).findIndex(x => x.route_id === r.route_id) + 1)}`;
+const shortRoute = r => r.route_name.replace(/^เส้นทาง/, '');
+const tick = m => { clock = new Date(clock.getTime() + m * 60000); return new Date(clock); };
+const fnTag = n => `<code class="fn">${n}</code>`;
+
+function eventText(step, p){
+  const b = branch(p.origin_branch_id);
+  if (step === 0) return [`${b.branch_name} (${cB(b.branch_id)})`, 'สร้างรายการพัสดุใหม่ รอจัดขึ้นรอบส่ง'];
+  if (step === 1) return ['ศูนย์คัดแยกพัสดุกลาง', 'คัดแยกตามพื้นที่ปลายทางแล้ว รอจัดขึ้นรอบส่ง'];
+  const rp = latestRoute(p.parcel_id);
+  const r = rp && byId('DELIVERY_ROUTE', 'route_id', rp.route_id);
+  const d = r && driver(r.driver_id);
+  if (step === 2) return [r ? `ระหว่างนำส่ง รอบ ${routeCode(r)}` : 'ระหว่างนำส่ง', d ? `คนขับ ${d.full_name} รับพัสดุขึ้นรถแล้ว` : 'รับพัสดุขึ้นรถแล้ว'];
+  return [cust(p.receiver_id).address, 'ส่งถึงผู้รับเรียบร้อย'];
+}
+
+function seed(){
+  DB = {}; TABLES.forEach(t => DB[t] = []);
+  LOG = []; touched = new Set();
+  clock = new Date(2026, 10, 23, 12, 30);
+  const T = (h, m, o = 0) => fmt(new Date(2026, 10, 23 + o, h, m));      // o = จำนวนวันย้อนหลัง (ติดลบ) ใช้กับข้อมูลย้อนหลัง
+  [[1,'สาขาบางเขน','กรุงเทพมหานคร','02-555-0101'],[2,'สาขาลาดพร้าว','กรุงเทพมหานคร','02-555-0202']]
+    .forEach(([branch_id, branch_name, province, phone]) => DB.BRANCH.push({branch_id, branch_name, province, phone}));
+  [[1,'วิมลรัตน์ สุขเจริญ','081-555-0101','18 ซ.พหลโยธิน 40 เขตบางเขน กรุงเทพฯ'],
+   [2,'สมชาย ใจดี','089-555-0102','57 ซ.พหลโยธิน 53 เขตบางเขน กรุงเทพฯ'],
+   [3,'อรทัย พิมพ์ทอง','082-555-0103','9/2 ซ.ลาดพร้าว 101 เขตวังทองหลาง กรุงเทพฯ'],
+   [4,'กฤษดา เพชรรัตน์','086-555-0104','122 ซ.ลาดพร้าว 71 (วังหิน) เขตลาดพร้าว กรุงเทพฯ'],
+   [5,'พรทิพย์ ทองดี','087-555-0105','30 ซ.พหลโยธิน 45 เขตจตุจักร กรุงเทพฯ'],
+   [6,'ปิยะพงษ์ วรรณ','084-555-0106','49 ซ.พหลโยธิน 49 เขตบางเขน กรุงเทพฯ'],
+   [7,'ศิริพร มีสุข','085-555-0107','5/7 ถ.วัชรพล เขตสายไหม กรุงเทพฯ'],
+   [8,'นภาพร รักดี','083-555-0108','15 ซ.สายไหม 15 เขตสายไหม กรุงเทพฯ'],
+   [9,'ธนกร ส.','088-555-0109','53 ซ.พหลโยธิน 53 เขตบางเขน กรุงเทพฯ'],
+   [10,'มนัสนันท์ ท.','080-555-0110','ถ.งามวงศ์วาน (เกษตร) เขตจตุจักร กรุงเทพฯ'],
+   [11,'ชลธิชา วงศ์สวัสดิ์','081-555-0111','24/5 ซ.วิภาวดีรังสิต 60 เขตดอนเมือง กรุงเทพฯ'],
+   [12,'ณัฐพล เกียรติกุล','082-555-0112','88 ถ.แจ้งวัฒนะ เขตหลักสี่ กรุงเทพฯ'],
+   [13,'พิมพ์ชนก ศรีสวัสดิ์','083-555-0113','7/12 ซ.รามอินทรา 5 เขตบางเขน กรุงเทพฯ'],
+   [14,'วีรพงษ์ จันทร์เจริญ','084-555-0114','150 ถ.งามวงศ์วาน เขตจตุจักร กรุงเทพฯ'],
+   [15,'อัญชลี บุญเรือง','085-555-0115','33 ซ.ลาดพร้าว 41 เขตวังทองหลาง กรุงเทพฯ'],
+   [16,'ธีรภัทร ลิ้มสกุล','086-555-0116','41 ซ.ลาดพร้าว 87 (จันทราสุขุม) เขตวังทองหลาง กรุงเทพฯ'],
+   [17,'กัลยา มณีรัตน์','087-555-0117','12 ซ.ลาดพร้าว 94 (ศรีวารี) เขตวังทองหลาง กรุงเทพฯ'],
+   [18,'ภานุพงศ์ ศรีทอง','088-555-0118','205 ถ.เสรีไทย เขตบึงกุ่ม กรุงเทพฯ'],
+   [19,'รัชนี สุวรรณชาติ','089-555-0119','9/8 ซ.นวมินทร์ 24 เขตบึงกุ่ม กรุงเทพฯ'],
+   [20,'เอกชัย พรหมมา','080-555-0120','76 ซ.รัชดาภิเษก 36 เขตห้วยขวาง กรุงเทพฯ'],
+   [21,'ร้านมาลีพานิช','02-555-0121','14 ถ.พหลโยธิน 52 เขตบางเขน กรุงเทพฯ'],
+   [22,'ร้านกาแฟบ้านสวน','02-555-0122','3 ซ.ลาดพร้าว 71 (วังหิน) เขตลาดพร้าว กรุงเทพฯ']]
+    .forEach(([customer_id, full_name, phone, address]) => DB.CUSTOMER.push({customer_id, full_name, phone, address}));
+  [[1,1,'สมศักดิ์ ใจเย็น','081-777-0001','DL-10001'],[2,1,'อนุชา พึ่งบุญ','081-777-0002','DL-10002'],
+   [3,1,'วีระ แก้วมณี','081-777-0003','DL-10003'],[4,1,'ธนกร ส.','081-777-0004','DL-10004'],
+   [5,2,'ประยุทธ จันทร์เพ็ญ','081-777-0005','DL-10005'],[6,2,'สุรชัย ดวงดี','081-777-0006','DL-10006'],
+   [7,2,'ธนวัฒน์ รุ่งเรือง','081-777-0007','DL-10007'],[8,2,'กมล สายสุข','081-777-0008','DL-10008']]
+    .forEach(([driver_id, branch_id, full_name, phone, license_no]) => DB.DRIVER.push({driver_id, branch_id, full_name, phone, license_no}));
+  [[1,1,'กท-1033','รถกระบะตู้ทึบ','พร้อมใช้งาน'],[2,4,'กท-1044','รถกระบะตู้ทึบ','กำลังวิ่งงาน'],
+   [3,2,'กท-1055','รถจักรยานยนต์','พร้อมใช้งาน'],[4,3,'กท-1066','รถจักรยานยนต์','ซ่อมบำรุง'],
+   [5,7,'กท-2011','รถจักรยานยนต์','กำลังวิ่งงาน'],[6,5,'กท-2022','รถกระบะตู้ทึบ','พร้อมใช้งาน'],
+   [7,6,'กท-2033','รถกระบะตู้ทึบ','พร้อมใช้งาน'],[8,null,'กท-2044','รถจักรยานยนต์','พร้อมใช้งาน']]
+    .forEach(([vehicle_id, driver_id, plate_no, vehicle_type, vehicle_status]) => DB.VEHICLE.push({vehicle_id, driver_id, plate_no, vehicle_type, vehicle_status}));
+  [[1,4,'2026-11-23','เส้นทางบางเขน–สายไหม','กำลังจัดส่ง'],[2,7,'2026-11-23','เส้นทางลาดพร้าว–วังหิน','กำลังจัดส่ง'],
+   [3,2,'2026-11-21','เส้นทางบางเขน–หลักสี่','เสร็จสิ้น'],[4,6,'2026-11-21','เส้นทางวังทองหลาง–บึงกุ่ม','เสร็จสิ้น'],
+   [5,1,'2026-11-22','เส้นทางจตุจักร–บางเขน','เสร็จสิ้น'],[6,5,'2026-11-22','เส้นทางวังทองหลาง–ห้วยขวาง','เสร็จสิ้น'],
+   [7,1,'2026-11-23','เส้นทางบางเขน–ดอนเมือง','รอจัดส่ง'],[8,5,'2026-11-23','เส้นทางลาดพร้าว–ห้วยขวาง','รอจัดส่ง']]
+    .forEach(([route_id, driver_id, route_date, route_name, route_status]) => DB.DELIVERY_ROUTE.push({route_id, driver_id, route_date, route_name, route_status}));
+  [[1,101,1,'กำลังนำส่ง'],[1,102,2,'ส่งสำเร็จ'],[1,104,3,'คัดแยกที่ศูนย์'],[2,103,1,'กำลังนำส่ง'],[2,106,2,'คัดแยกที่ศูนย์'],
+   [3,109,1,'ส่งสำเร็จ'],[3,110,2,'ส่งสำเร็จ'],[3,111,3,'ส่งสำเร็จ'],[3,112,4,'ส่งสำเร็จ'],
+   [4,113,1,'ส่งสำเร็จ'],[4,114,2,'ส่งสำเร็จ'],[4,115,3,'ส่งสำเร็จ'],
+   [5,116,1,'ส่งสำเร็จ'],[5,117,2,'ส่งสำเร็จ'],[5,118,3,'ส่งสำเร็จ'],
+   [6,119,1,'ส่งสำเร็จ'],[6,120,2,'ส่งสำเร็จ'],
+   [7,121,1,'คัดแยกที่ศูนย์'],[7,122,2,'คัดแยกที่ศูนย์'],[7,123,3,'คัดแยกที่ศูนย์'],
+   [8,127,1,'คัดแยกที่ศูนย์'],[8,128,2,'คัดแยกที่ศูนย์']]
+    .forEach(([route_id, parcel_id, delivery_seq, delivery_result]) => DB.ROUTE_PARCEL.push({route_id, parcel_id, delivery_seq, delivery_result}));
+  // [parcel_id, sender, receiver, branch, kg, [h,m] created, [[h,m] ของแต่ละเหตุการณ์]]  (วันนี้) หรือ [h,m,-1] = เมื่อวาน
+  [[101,1,2,1,1.45,[9,15],[[9,17],[10,20],[11,35]]],
+   [102,5,6,1,0.80,[8,40],[[8,42],[9,30],[10,15],[11,5]]],
+   [103,3,4,2,2.10,[9,40],[[9,42],[10,40],[12,0]]],
+   [104,7,8,1,3.20,[10,50],[[10,52],[11,50]]],
+   [105,9,10,1,0.55,[12,20],[[12,22]]],
+   [106,4,2,2,1.10,[11,10],[[11,12],[12,5]]],
+   [107,6,3,2,0.35,[12,10],[[12,12]]],
+   [108,10,5,1,4.80,[11,40],[[11,42],[12,15]]],
+   // ประวัติย้อนหลัง: ส่งสำเร็จแล้วทั้งหมด (รอบ 3-6)
+   [109,2,1,1,0.90,[16,20,-3],[[16,22,-3],[18,5,-3],[9,35,-2],[10,40,-2]]],
+   [110,21,12,1,2.60,[15,45,-3],[[15,47,-3],[18,5,-3],[9,36,-2],[11,15,-2]]],
+   [111,11,13,1,1.25,[8,50,-2],[[8,52,-2],[9,20,-2],[9,38,-2],[11,45,-2]]],
+   [112,5,14,1,0.45,[17,10,-3],[[17,12,-3],[18,5,-3],[9,37,-2],[12,10,-2]]],
+   [113,15,16,2,1.80,[14,30,-3],[[14,33,-3],[17,40,-3],[9,50,-2],[11,5,-2]]],
+   [114,22,17,2,3.40,[16,5,-3],[[16,7,-3],[17,41,-3],[9,52,-2],[11,40,-2]]],
+   [115,3,18,2,0.70,[9,10,-2],[[9,12,-2],[9,40,-2],[9,55,-2],[12,5,-2]]],
+   [116,1,14,1,2.05,[17,25,-2],[[17,27,-2],[18,30,-2],[9,15,-1],[10,30,-1]]],
+   [117,13,2,1,1.10,[14,5,-2],[[14,7,-2],[18,31,-2],[9,16,-1],[11,5,-1]]],
+   [118,21,10,1,5.20,[8,20,-1],[[8,22,-1],[8,50,-1],[9,17,-1],[11,40,-1]]],
+   [119,17,3,2,1.30,[16,40,-2],[[16,42,-2],[17,55,-2],[9,30,-1],[10,50,-1]]],
+   [120,19,20,2,0.60,[8,15,-1],[[8,17,-1],[9,0,-1],[9,32,-1],[11,20,-1]]],
+   // วันนี้: รอขึ้นรอบส่ง (รอบ 7-8 ยังไม่ออก), คัดแยกแล้วยังไม่จัดรอบ, และเพิ่งรับเข้า
+   [121,12,11,1,1.60,[9,5],[[9,7],[10,10]]],
+   [122,2,13,1,0.85,[9,50],[[9,52],[10,45]]],
+   [123,14,1,1,2.30,[10,25],[[10,27],[11,20]]],
+   [124,21,7,1,6.40,[10,55],[[10,57],[11,48]]],
+   [125,13,12,1,0.40,[12,5],[[12,7]]],
+   [126,2,5,1,1.00,[12,22],[[12,24]]],
+   [127,18,4,2,1.95,[9,30],[[9,32],[10,35]]],
+   [128,22,20,2,3.10,[10,5],[[10,7],[11,0]]],
+   [129,16,3,2,0.75,[11,15],[[11,17],[12,2]]],
+   [130,3,19,2,2.40,[12,15],[[12,17]]]]
+    .forEach(([parcel_id, sender_id, receiver_id, origin_branch_id, weight_kg, cr, evs]) => {
+      const p = {parcel_id, tracking_no: 'TRK-2026' + pad(parcel_id - 100, 3), sender_id, receiver_id, origin_branch_id, weight_kg,
+                 current_status: STATUS[evs.length - 1], created_at: T(...cr)};
+      DB.PARCEL.push(p);
+      evs.forEach((hm, i) => {
+        const [location_text, remark] = eventText(i, p);
+        DB.TRACKING_EVENT.push({parcel_id, event_seq: i + 1, event_time: T(...hm), location_text, event_status: STATUS[i], remark});
+      });
+    });
+  SEED_ACCOUNTS.forEach(([account_id, customer_id, username, pw, role, salt]) =>
+    DB.USER_ACCOUNT.push({account_id, customer_id, username, password_hash: hashPw(pw, salt), role}));
+  ID = {CUSTOMER: 23, PARCEL: 131, DELIVERY_ROUTE: 9, USER_ACCOUNT: 4};
+}
+
+/* =====================================================================
+   2) SQL log + การเขียนข้อมูลแบบ transaction
+   ===================================================================== */
+const R = s => ({raw: String(s)});
+const sv = v => v === null ? 'NULL' : (typeof v === 'number' ? String(v) : (v && v.raw !== undefined) ? v.raw : ((/[^\x00-\x7F]/.test(v) ? "N'" : "'") + String(v).replace(/'/g, "''") + "'"));
+function commit(label, lines){
+  const body = lines.length > 1 ? ['BEGIN TRANSACTION;', ...lines, 'COMMIT;'] : lines;
+  LOG.unshift({t: fmt(clock), label, sql: body.join('\n')}); pulse = true;
+  if (LOG.length > 60) LOG.pop();
+}
+const KW = /\b(BEGIN TRANSACTION|COMMIT|DECLARE|INSERT INTO|VALUES|UPDATE|SET|WHERE|SELECT|FROM|AND|INT|ISNULL|MAX|GETDATE|SCOPE_IDENTITY)\b/g;
+const hl = sql => sql.split(/(N?'(?:[^']|'')*')/g).map((part, i) => i % 2 ? `<span class="s">${esc(part)}</span>` : esc(part).replace(KW, '<span class="k">$1</span>')).join('');
+
+function stepLines(p){
+  const pid = p.parcel_id, nx = stepOf(p) + 1, rp = latestRoute(pid);
+  const [loc, remark] = eventText(nx, p);
+  const seq = Math.max(0, ...eventsOf(pid).map(e => e.event_seq)) + 1;
+  tick(2);
+  DB.TRACKING_EVENT.push({parcel_id: pid, event_seq: seq, event_time: fmt(clock), location_text: loc, event_status: STATUS[nx], remark});
+  p.current_status = STATUS[nx];
+  touched.add(`TRACKING_EVENT:${pid}-${seq}`); touched.add(`PARCEL:${pid}`);
+  const v = '@seq_' + pid;
+  const L = [`DECLARE ${v} INT = (SELECT ISNULL(MAX(event_seq), 0) + 1 FROM TRACKING_EVENT WHERE parcel_id = ${pid});`,
+    `INSERT INTO TRACKING_EVENT (parcel_id, event_seq, event_time, location_text, event_status, remark)`,
+    `VALUES (${pid}, ${v}, GETDATE(), ${sv(loc)}, ${sv(STATUS[nx])}, ${sv(remark)});`,
+    `UPDATE PARCEL SET current_status = ${sv(STATUS[nx])} WHERE parcel_id = ${pid};`];
+  if (rp){
+    rp.delivery_result = STATUS[nx]; touched.add(`ROUTE_PARCEL:${rp.route_id}-${pid}`);
+    L.push(`UPDATE ROUTE_PARCEL SET delivery_result = ${sv(STATUS[nx])} WHERE route_id = ${rp.route_id} AND parcel_id = ${pid};`);
+    const r = byId('DELIVERY_ROUTE', 'route_id', rp.route_id);
+    const items = DB.ROUTE_PARCEL.filter(x => x.route_id === r.route_id);
+    let ns = null;
+    if (items.every(x => x.delivery_result === 'ส่งสำเร็จ')) ns = 'เสร็จสิ้น';
+    else if (nx === 2 && r.route_status === 'รอจัดส่ง') ns = 'กำลังจัดส่ง';
+    if (ns && ns !== r.route_status){
+      r.route_status = ns; touched.add('DELIVERY_ROUTE:' + r.route_id);
+      L.push(`UPDATE DELIVERY_ROUTE SET route_status = ${sv(ns)} WHERE route_id = ${r.route_id};`);
+    }
+  }
+  return L;
+}
+function canAdvance(p){
+  const st = stepOf(p);
+  if (st >= 3) return {ok: false, msg: 'พัสดุนี้ส่งสำเร็จแล้ว'};
+  if (st + 1 === 2 && !latestRoute(p.parcel_id)) return {ok: false, msg: 'ต้องจัดพัสดุขึ้นรอบส่งก่อน (หน้า “ภาพรวมสาขา” → จัดขึ้นรอบส่ง)', needRoute: true};
+  return {ok: true};
+}
+function advance(pid){
+  const g = adminOnly(); if (g) return g;
+  const p = byId('PARCEL', 'parcel_id', pid), c = canAdvance(p);
+  if (!c.ok) return c;
+  touched = new Set();
+  const L = stepLines(p);
+  commit(`อัปเดตสถานะ ${p.tracking_no} → ${p.current_status}`, L);
+  return {ok: true, msg: `${p.tracking_no} → ${p.current_status}`};
+}
+function startRoute(routeId){
+  const g = adminOnly(); if (g) return g;
+  const r = byId('DELIVERY_ROUTE', 'route_id', routeId);
+  const items = DB.ROUTE_PARCEL.filter(x => x.route_id === routeId).sort((a, b) => a.delivery_seq - b.delivery_seq)
+    .map(x => byId('PARCEL', 'parcel_id', x.parcel_id)).filter(p => stepOf(p) === 1);
+  if (!items.length) return {ok: false, msg: 'ไม่มีพัสดุที่คัดแยกแล้วรอขึ้นรถในรอบนี้'};
+  touched = new Set(); let L = [];
+  items.forEach(p => { L = L.concat(stepLines(p)); });
+  commit(`ออกรอบ ${routeCode(r)} (${items.length} ชิ้น → กำลังนำส่ง)`, L);
+  return {ok: true, msg: `ออกรอบ ${routeCode(r)} แล้ว ${items.length} ชิ้น`};
+}
+function assign(pid, routeId){
+  const g = adminOnly(); if (g) return g;
+  const p = byId('PARCEL', 'parcel_id', pid), r = byId('DELIVERY_ROUTE', 'route_id', routeId);
+  if (!p || !r) return {ok: false, msg: 'ไม่พบพัสดุหรือรอบส่ง'};
+  const d = driver(r.driver_id);
+  if (stepOf(p) !== 1) return {ok: false, msg: 'จัดขึ้นรอบได้เฉพาะพัสดุที่ “คัดแยกที่ศูนย์” แล้ว'};
+  if (latestRoute(pid)) return {ok: false, msg: 'พัสดุนี้อยู่ในรอบส่งแล้ว'};
+  if (d.branch_id !== p.origin_branch_id) return {ok: false, msg: 'ต้องเลือกรอบส่งของสาขาเดียวกับพัสดุ'};
+  if (r.route_status === 'เสร็จสิ้น') return {ok: false, msg: 'รอบส่งนี้เสร็จสิ้นแล้ว'};
+  touched = new Set(); tick(1);
+  const seq = Math.max(0, ...DB.ROUTE_PARCEL.filter(x => x.route_id === routeId).map(x => x.delivery_seq)) + 1;
+  DB.ROUTE_PARCEL.push({route_id: routeId, parcel_id: pid, delivery_seq: seq, delivery_result: p.current_status});
+  touched.add(`ROUTE_PARCEL:${routeId}-${pid}`);
+  commit(`จัด ${p.tracking_no} ขึ้นรอบ ${routeCode(r)}`, [`INSERT INTO ROUTE_PARCEL (route_id, parcel_id, delivery_seq, delivery_result)`, `VALUES (${routeId}, ${pid}, ${seq}, ${sv(p.current_status)});`]);
+  return {ok: true, msg: `จัด ${p.tracking_no} เป็นลำดับ #${seq} ของรอบ ${routeCode(r)}`};
+}
+function createRoute(driverId, name){
+  const g = adminOnly(); if (g) return g;
+  name = String(name || '').trim();
+  if (!name) return {ok: false, msg: 'กรอกชื่อเส้นทาง'};
+  if (name.length > 100) return {ok: false, msg: 'ชื่อเส้นทางยาวเกิน 100 ตัวอักษร'};
+  touched = new Set(); tick(1);
+  const id = ID.DELIVERY_ROUTE++, date = fmt(clock).slice(0, 10);
+  DB.DELIVERY_ROUTE.push({route_id: id, driver_id: driverId, route_date: date, route_name: name, route_status: 'รอจัดส่ง'});
+  touched.add('DELIVERY_ROUTE:' + id);
+  commit(`สร้างรอบส่งใหม่ ${name}`, [`INSERT INTO DELIVERY_ROUTE (driver_id, route_date, route_name, route_status)`, `VALUES (${driverId}, ${sv(R("'" + date + "'"))}, ${sv(name)}, ${sv('รอจัดส่ง')});`]);
+  return {ok: true, msg: `สร้างรอบ ${routeCode(byId('DELIVERY_ROUTE', 'route_id', id))} แล้ว`, id};
+}
+function intake(f){
+  const g = adminOnly(); if (g) return g;
+  touched = new Set();
+  const L = [];
+  const party = (pt, v) => {
+    if (pt.mode === 'old') return String(+pt.id);
+    const id = ID.CUSTOMER++;
+    DB.CUSTOMER.push({customer_id: id, full_name: pt.name.trim(), phone: pt.phone.trim(), address: pt.address.trim()});
+    touched.add('CUSTOMER:' + id);
+    L.push(`INSERT INTO CUSTOMER (full_name, phone, address)`, `VALUES (${sv(pt.name.trim())}, ${sv(pt.phone.trim())}, ${sv(pt.address.trim())});`, `DECLARE ${v} INT = SCOPE_IDENTITY();`);
+    return v;
+  };
+  const sRef = party(f.sender, '@sender_id'), rRef = party(f.receiver, '@receiver_id');
+  const sid = sRef[0] === '@' ? DB.CUSTOMER[DB.CUSTOMER.length - (f.receiver.mode === 'new' ? 2 : 1)].customer_id : +sRef;
+  const rid = rRef[0] === '@' ? DB.CUSTOMER[DB.CUSTOMER.length - 1].customer_id : +rRef;
+  const bid = +f.branch, kg = Math.round(parseFloat(String(f.weight).replace(',', '.')) * 100) / 100;
+  const pid = ID.PARCEL++, tn = 'TRK-2026' + pad(pid - 100, 3);
+  if (DB.PARCEL.some(x => x.tracking_no === tn)) return {ok: false, msg: 'tracking_no ซ้ำ (UNIQUE)'};
+  const created = fmt(tick(3));
+  const p = {parcel_id: pid, tracking_no: tn, sender_id: sid, receiver_id: rid, origin_branch_id: bid, weight_kg: kg, current_status: STATUS[0], created_at: created};
+  DB.PARCEL.push(p); touched.add('PARCEL:' + pid);
+  L.push(`INSERT INTO PARCEL (tracking_no, sender_id, receiver_id, origin_branch_id, weight_kg, current_status, created_at)`,
+         `VALUES (${sv(tn)}, ${sRef}, ${rRef}, ${bid}, ${kg.toFixed(2)}, ${sv(STATUS[0])}, GETDATE());`,
+         `DECLARE @parcel_id INT = SCOPE_IDENTITY();`);
+  const [loc, remark] = eventText(0, p);
+  tick(2);
+  DB.TRACKING_EVENT.push({parcel_id: pid, event_seq: 1, event_time: fmt(clock), location_text: loc, event_status: STATUS[0], remark});
+  touched.add(`TRACKING_EVENT:${pid}-1`);
+  L.push(`INSERT INTO TRACKING_EVENT (parcel_id, event_seq, event_time, location_text, event_status, remark)`,
+         `VALUES (@parcel_id, 1, GETDATE(), ${sv(loc)}, ${sv(STATUS[0])}, ${sv(remark)});`);
+  commit(`รับพัสดุใหม่ ${tn}`, L);
+  return {ok: true, msg: `บันทึกแล้ว: ${tn}`, pid, tn};
+}
+
+/* =====================================================================
+   3) สถานะหน้าจอ
+   ===================================================================== */
+const blankParty = () => ({mode: 'new', id: '', name: '', phone: '', address: ''});
+const blankForm = b => ({branch: String(b || 1), weight: '', sender: blankParty(), receiver: blankParty()});
+const ui = {view: 'tracking', trackNo: 'TRK-2026001', trackQuery: 'TRK-2026001', routeId: 1, branchId: 1, filter: -1, q: '',
+            assigning: null, newRoute: false, dbTable: 'PARCEL', form: blankForm(1), errors: {}, lastIntake: null};
+
+/* ---------- บัญชีและสิทธิ์ ---------- */
+// บัญชีอยู่ในตาราง USER_ACCOUNT (ตารางที่ 9) รหัสผ่านเก็บเป็นค่าแฮชพร้อม salt ส่วนหน้าจอที่แต่ละบทบาทเข้าได้ (ROLE_VIEWS) เป็นกติกาของชั้นแอปพลิเคชัน
+// ผู้ใช้งานทั่วไป = ลูกค้า (CUSTOMER) 1 คน เห็นเฉพาะพัสดุที่ตนเป็นผู้ส่งหรือผู้รับ / แอดมิน = เข้าได้ทุกหน้าจอ และสมัครเองไม่ได้ (บัญชีแอดมินสร้างโดยระบบเท่านั้น)
+const ROLE_NAME = {user: 'ผู้ใช้งานทั่วไป', admin: 'แอดมิน'};
+const ROLE_KEY = {'ผู้ใช้งานทั่วไป': 'user', 'แอดมิน': 'admin'};          // ค่าในคอลัมน์ role → รหัสบทบาทที่ใช้ในโค้ด
+// [account_id, customer_id, username, รหัสผ่านตัวอย่าง, role, salt] ใช้ตอนสร้างข้อมูลตัวอย่างเท่านั้น ในตารางจริงเก็บแค่ค่าแฮช
+const SEED_ACCOUNTS = [
+  [1, null, 'admin',   'admin1234', ROLE_NAME.admin, 'a41f0c7e'],
+  [2, 2,    'somchai', 'user1234',  ROLE_NAME.user,  '5d27b9e3'],
+  [3, 3,    'ornthai', 'user1234',  ROLE_NAME.user,  'c03e86b1']
+];
+const DEMO_PW = Object.fromEntries(SEED_ACCOUNTS.map(a => [a[2], a[3]]));   // บัญชีตัวอย่างที่ให้กดเติมในหน้าล็อกอิน
+const ROLE_VIEWS = {admin: ['tracking', 'driver', 'intake', 'manager', 'db'], user: ['tracking']};
+const auth = {session: null, role: 'user', mode: 'login', username: '', password: '', show: false, errors: {}, notice: ''};
+const blankReg = () => ({name: '', phone: '', address: '', username: '', password: '', password2: '', show: false, errors: {}});
+const reg = blankReg();
+const findAccount = u => { const k = String(u || '').trim().toLowerCase(); return k ? DB.USER_ACCOUNT.find(a => a.username.toLowerCase() === k) || null : null; };
+const isAdmin = () => !!auth.session && auth.session.role === 'admin';
+const canView = v => !!auth.session && ROLE_VIEWS[auth.session.role].includes(v);
+const adminOnly = () => isAdmin() ? null : {ok: false, msg: 'เฉพาะแอดมินเท่านั้นที่ทำรายการนี้ได้'};
+const ownParcels = cid => DB.PARCEL.filter(p => p.sender_id === cid || p.receiver_id === cid).sort((a, b) => b.parcel_id - a.parcel_id);
+const myRole = p => { const c = auth.session.customer_id, s = p.sender_id === c, r = p.receiver_id === c; return s && r ? 'ผู้ส่งและผู้รับ' : s ? 'ผู้ส่ง' : 'ผู้รับ'; };
+const sessionName = () => isAdmin() ? 'ผู้ดูแลระบบ' : cust(auth.session.customer_id).full_name;
+
+/* ---------- สมัครสมาชิก: สร้างแถวใหม่ใน CUSTOMER และ USER_ACCOUNT ใน transaction เดียว ---------- */
+const RG_KEYS = ['name', 'phone', 'address', 'username', 'password', 'password2'];
+function validateReg(f){
+  const er = {}, name = f.name.trim(), phone = f.phone.trim(), address = f.address.trim(), user = f.username.trim(), pw = f.password;
+  if (!name) er.name = 'กรอกชื่อ-นามสกุล';
+  else if (name.length > 100) er.name = 'ชื่อยาวเกิน 100 ตัวอักษร';
+  if (!/^[0-9+\-\s()]+$/.test(phone) || phone.replace(/\D/g, '').length < 9) er.phone = 'กรอกเบอร์โทรอย่างน้อย 9 หลัก ใช้ตัวเลขและขีดกลางเท่านั้น';
+  else if (phone.length > 15) er.phone = 'เบอร์โทรยาวเกิน 15 ตัวอักษร';
+  if (!address) er.address = 'กรอกที่อยู่สำหรับรับ-ส่งพัสดุ';
+  else if (address.length > 255) er.address = 'ที่อยู่ยาวเกิน 255 ตัวอักษร';
+  if (!user) er.username = 'กรอกชื่อผู้ใช้';
+  else if (!/^[A-Za-z0-9_.]{4,20}$/.test(user)) er.username = 'ชื่อผู้ใช้ต้องยาว 4–20 ตัว และใช้ได้เฉพาะ a–z, 0–9, _ และ .';
+  else if (findAccount(user)) er.username = 'ชื่อผู้ใช้นี้ถูกใช้แล้ว ลองชื่ออื่น';
+  if (!pw) er.password = 'ตั้งรหัสผ่าน';
+  else if (pw.length < 8 || pw.length > 64 || !/[A-Za-zก-๎]/.test(pw) || !/\d/.test(pw)) er.password = 'รหัสผ่านต้องยาว 8–64 ตัว และมีทั้งตัวอักษรและตัวเลข';
+  else if (user && pw.toLowerCase() === user.toLowerCase()) er.password = 'รหัสผ่านต้องไม่เหมือนชื่อผู้ใช้';
+  if (!f.password2) er.password2 = 'กรอกรหัสผ่านอีกครั้งเพื่อยืนยัน';
+  else if (pw && f.password2 !== pw) er.password2 = 'รหัสผ่านสองช่องไม่ตรงกัน';
+  return er;
+}
+function register(f){
+  const name = f.name.trim(), phone = f.phone.trim(), address = f.address.trim(), username = f.username.trim();
+  if (findAccount(username)) return {ok: false, msg: 'ชื่อผู้ใช้นี้ถูกใช้แล้ว ลองชื่ออื่น', field: 'username'};
+  touched = new Set(); tick(1);
+  const cid = ID.CUSTOMER++, aid = ID.USER_ACCOUNT++, hash = hashPw(f.password, newSalt());
+  DB.CUSTOMER.push({customer_id: cid, full_name: name, phone, address});
+  DB.USER_ACCOUNT.push({account_id: aid, customer_id: cid, username, password_hash: hash, role: ROLE_NAME.user});   // สมัครเองได้เฉพาะผู้ใช้งานทั่วไป
+  touched.add('CUSTOMER:' + cid); touched.add('USER_ACCOUNT:' + aid);
+  commit(`สมัครสมาชิก ${username}`, [
+    `INSERT INTO CUSTOMER (full_name, phone, address)`,
+    `VALUES (${sv(name)}, ${sv(phone)}, ${sv(address)});`,
+    `DECLARE @customer_id INT = SCOPE_IDENTITY();`,
+    `INSERT INTO USER_ACCOUNT (customer_id, username, password_hash, role)`,
+    `VALUES (@customer_id, ${sv(username)}, ${sv(hash)}, ${sv(ROLE_NAME.user)});`]);
+  return {ok: true, username, cid};
+}
+
+const chip = s => { const i = STATUS.indexOf(s); return `<span class="chip st-${i < 0 ? 0 : i}"><i>${i + 1}</i>${esc(s)}</span>`; };
+const routeChip = s => `<span class="chip rt ${s === 'เสร็จสิ้น' ? 'rt-done' : s === 'กำลังจัดส่ง' ? 'rt-run' : 'rt-wait'}">${esc(s)}</span>`;
+const kg = n => `${Number(n).toFixed(2)} kg`;
+const vEmoji = r => { const v = vehicleOf(r.driver_id); return !v ? '📦' : /จักรยานยนต์/.test(v.vehicle_type) ? '🛵' : '🚚'; };
+
+function stepper(step){
+  return `<ol class="stepper" aria-label="ความคืบหน้าของพัสดุ">${STATUS.map((s, i) => {
+    const cls = step === 3 && i === 3 ? 'done fin' : i < step ? 'done' : i === step ? 'now' : '';
+    return `<li class="${cls}" ${i === step ? 'aria-current="step"' : ''}><span class="dot">${i < step || (step === 3 && i === 3) ? '✓' : i + 1}</span><span class="lbl">ขั้นที่ ${i + 1}<b>${s}</b></span></li>`;
+  }).join('')}</ol>`;
+}
+function timeline(pid){
+  return `<ol class="timeline">${eventsOf(pid).map(e => {
+    const i = STATUS.indexOf(e.event_status);
+    return `<li class="tl-item tl-${i}"><span class="tl-dot"></span>
+      <div class="tl-head"><b>event_seq #${e.event_seq}</b><span class="tl-time">${esc(e.event_time)}</span>${chip(e.event_status)}</div>
+      <p class="tl-line"><span class="k">สถานที่ ${fnTag('location_text')}</span> ${esc(e.location_text)}</p>
+      <p class="tl-line"><span class="k">หมายเหตุ ${fnTag('remark')}</span> ${e.remark ? esc(e.remark) : '<span class="null">NULL</span>'}</p></li>`;
+  }).join('')}</ol>`;
+}
+function nextInfo(p){
+  const st = stepOf(p);
+  if (st >= 3) return {ok: false, warn: false, text: 'พัสดุส่งถึงผู้รับแล้ว ไม่มีสถานะถัดไป'};
+  const c = canAdvance(p), nx = st + 1, who = nx === 1 ? 'เจ้าหน้าที่ศูนย์คัดแยก' : 'คนขับ';
+  if (!c.ok) return {ok: false, warn: true, text: 'ยังเพิ่มสถานะ “กำลังนำส่ง” ไม่ได้ เพราะพัสดุนี้ยังไม่ถูกจัดขึ้นรอบส่ง', link: true};
+  return {ok: true, text: `ขั้นถัดไป: ${STATUS[nx]} (ดำเนินการโดย${who})`};
+}
+
+/* ---------- ติดตามพัสดุ ---------- */
+function viewTracking(){
+  const adm = isAdmin(), cid = auth.session.customer_id, mine = adm ? [] : ownParcels(cid);
+  let p = parcelBy(ui.trackNo);
+  if (p && !adm && !mine.includes(p)) p = null;   // ผู้ใช้งานทั่วไปเห็นเฉพาะพัสดุที่ตนเป็นผู้ส่งหรือผู้รับ
+  const chips = [];
+  if (adm){
+    [2, 3, 1, 0].forEach(s => { const x = DB.PARCEL.find(q => stepOf(q) === s); if (x) chips.push(x); });
+    const latest = [...DB.PARCEL].sort((a, b) => b.created_at.localeCompare(a.created_at) || b.parcel_id - a.parcel_id)[0];
+    if (latest && !chips.includes(latest)) chips.push(latest);
+  }
+  const info = !p ? null : adm ? nextInfo(p)
+    : stepOf(p) >= 3 ? {ok: false, warn: false, text: 'พัสดุส่งถึงผู้รับแล้ว'} : {ok: true, warn: false, text: `ขั้นถัดไป: ${STATUS[stepOf(p) + 1]}`};
+  const mineCard = adm ? '' : `<section class="card" aria-labelledby="my-h"><h2 id="my-h">พัสดุของฉัน ${fnTag('PARCEL')}</h2>
+    <p class="sub" style="margin:-6px 0 12px">${esc(cust(cid).full_name)} · ${cC(cid)} · เห็นเฉพาะพัสดุที่เป็นผู้ส่งหรือผู้รับ ${fnTag('sender_id / receiver_id')}</p>
+    ${mine.length ? `<div class="chips-row" style="margin:0">${mine.map(x => `<button type="button" class="chipbtn" data-act="trk-sample" data-tn="${x.tracking_no}" aria-pressed="${x.tracking_no === ui.trackNo}">${x.tracking_no} <small>(${myRole(x)} · ${x.current_status})</small></button>`).join('')}</div>` : `<p class="muted">ยังไม่มีพัสดุในบัญชีนี้ · เมื่อเจ้าหน้าที่รับพัสดุโดยเลือกคุณ (${cC(cid)}) เป็นผู้ส่งหรือผู้รับ พัสดุจะแสดงที่นี่</p>`}</section>`;
+  let body = '';
+  if (p){
+    const rp = latestRoute(p.parcel_id), r = rp && byId('DELIVERY_ROUTE', 'route_id', rp.route_id), d = r && driver(r.driver_id), v = d && vehicleOf(d.driver_id);
+    const s = cust(p.sender_id), rc = cust(p.receiver_id), b = branch(p.origin_branch_id);
+    body = `<div class="grid2">
+      <section class="card" aria-labelledby="pi-h"><h2 id="pi-h">ข้อมูลพัสดุหลัก ${fnTag('PARCEL')}</h2>
+        <dl class="kv">
+          <div><dt>รหัสพัสดุ ${fnTag('parcel_id')}</dt><dd><span class="tag">${cP(p.parcel_id)}</span> &nbsp;<span class="tag">${esc(p.tracking_no)}</span></dd></div>
+          <div><dt>ผู้ส่ง ${fnTag('sender_id')}</dt><dd>${esc(s.full_name)} <span class="sub">${cC(s.customer_id)}</span></dd></div>
+          <div><dt>ผู้รับ ${fnTag('receiver_id')}</dt><dd>${esc(rc.full_name)} <span class="sub">${cC(rc.customer_id)}</span><div class="sub">${esc(rc.address)}</div></dd></div>
+          <div><dt>สาขาต้นทาง ${fnTag('origin_branch_id')}</dt><dd>${esc(b.branch_name)} <span class="sub">${cB(b.branch_id)}</span></dd></div>
+          <div><dt>น้ำหนัก ${fnTag('weight_kg')}</dt><dd>${kg(p.weight_kg)}</dd></div>
+          <div><dt>เวลารับเข้า ${fnTag('created_at')}</dt><dd class="mono">${esc(p.created_at)}</dd></div>
+          <div><dt>สถานะล่าสุด ${fnTag('current_status')}</dt><dd>${chip(p.current_status)}</dd></div>
+          <div><dt>รอบส่ง ${fnTag('ROUTE_PARCEL')}</dt><dd>${r ? `${routeCode(r)} · คนขับ ${esc(d.full_name)} <span class="sub">${cD(d.driver_id)}</span>${v ? ` · รถ ${esc(v.plate_no)} <span class="sub">${cV(v.vehicle_id)}</span>` : ''}` : '<span class="muted">ยังไม่ได้จัดขึ้นรอบส่ง</span>'}</dd></div>
+        </dl></section>
+      <section class="card" aria-labelledby="tl-h"><h2 id="tl-h">ประวัติสถานะเรียงตามลำดับ ${fnTag('TRACKING_EVENT')}</h2>${timeline(p.parcel_id)}</section></div>`;
+  } else if (ui.trackNo){
+    body = adm
+      ? `<section class="card"><h2>ไม่พบหมายเลข “${esc(ui.trackNo)}”</h2><p class="muted">ตรวจตัวสะกดอีกครั้ง หรือเลือกหมายเลขตัวอย่างด้านบน หมายเลขของพัสดุที่เพิ่งรับเข้าจะอยู่ในรายการตัวอย่างด้วย</p></section>`
+      : `<section class="card"><h2>ไม่พบหมายเลข “${esc(ui.trackNo)}” ในพัสดุของคุณ</h2><p class="muted">ค้นหาได้เฉพาะพัสดุที่บัญชีนี้เป็นผู้ส่งหรือผู้รับ ตรวจตัวสะกดอีกครั้ง หรือเลือกจาก “พัสดุของฉัน” ด้านบน</p></section>`;
+  } else {
+    body = `<section class="card"><p class="muted">พิมพ์หมายเลขติดตามพัสดุ (เช่น TRK-2026001) แล้วกด “ค้นหาพัสดุ”</p></section>`;
+  }
+  const flow = !adm ? '' : `<div class="flow"><span class="sub">ลองสาธิตตามลำดับ:</span><button class="chipbtn" type="button" data-act="goto" data-v="intake">① รับพัสดุเข้าระบบ</button><span aria-hidden="true">→</span><button class="chipbtn" type="button" data-act="goto" data-v="manager">② คัดแยกและจัดขึ้นรอบส่ง</button><span aria-hidden="true">→</span><button class="chipbtn" type="button" data-act="goto" data-v="driver">③ คนขับอัปเดตผลส่ง</button><span aria-hidden="true">→</span><span class="sub">④ กลับมาดูไทม์ไลน์ที่หน้านี้</span></div>`;
+  return `<div class="stack">${flow}${mineCard}<section class="card" aria-labelledby="s-h"><h2 id="s-h">ค้นหาและติดตามสถานะพัสดุ</h2>
+    <form id="trk-form" class="srch" autocomplete="off">
+      <div class="field"><label for="trk-input">หมายเลขติดตามพัสดุ ${fnTag('tracking_no')}</label>
+        <input id="trk-input" class="inp mono" value="${esc(ui.trackQuery)}" placeholder="เช่น ${adm || !mine.length ? 'TRK-2026001' : mine[0].tracking_no}" maxlength="20" spellcheck="false"></div>
+      <button class="btn primary" type="submit">ค้นหาพัสดุ</button>
+      ${adm ? `<button class="btn" type="button" data-act="sim-next" ${info && info.ok ? '' : 'disabled'}>+ จำลองเพิ่มสถานะถัดไป</button>` : ''}
+    </form>
+    ${info ? `<p class="hint ${info.warn ? 'warn' : ''}">${esc(info.text)}${info.link ? ` · <button class="link" type="button" data-act="goto" data-v="manager">ไปจัดรอบส่งที่หน้าภาพรวมสาขา</button>` : ''}</p>` : ''}
+    ${adm ? `<div class="chips-row"><span class="sub">ตัวอย่างพร้อมลอง:</span>${chips.map(x => `<button type="button" class="chipbtn" data-act="trk-sample" data-tn="${x.tracking_no}" aria-pressed="${x.tracking_no === ui.trackNo}">${x.tracking_no} <small>(${x.current_status})</small></button>`).join('')}</div>` : ''}
+    ${p ? stepper(stepOf(p)) : ''}</section>${body}</div>`;
+}
+
+/* ---------- คนขับ ---------- */
+const isPastRoute = x => x.route_date < fmt(clock).slice(0, 10);          // รอบของวันก่อนหน้า (ย้อนหลัง)
+function viewDriver(){
+  const routes = DB.DELIVERY_ROUTE;
+  if (!byId('DELIVERY_ROUTE', 'route_id', ui.routeId)) ui.routeId = routes[0] && routes[0].route_id;
+  const r = byId('DELIVERY_ROUTE', 'route_id', ui.routeId);
+  // รอบของวันนี้กับรอบย้อนหลังแยกเป็นสองกลุ่ม แถบเลือกรอบจะได้ไม่ยาวเกินไป กลุ่มที่แสดงดูจากรอบที่เลือกอยู่ จึงไม่ต้องเก็บสถานะเพิ่ม
+  const nPast = routes.filter(isPastRoute).length, split = nPast > 0 && nPast < routes.length, showPast = !!r && isPastRoute(r);
+  const grpBtn = (past, label) => { const on = past === showPast; return `<button type="button" class="${on ? 'on' : ''}" data-act="route-day" data-day="${past ? 'past' : 'today'}" aria-pressed="${on}">${label} <small>${past ? nPast : routes.length - nPast}</small></button>`; };
+  const seg = split ? `<div class="seg" role="group" aria-label="เลือกช่วงวันของรอบส่ง" style="margin:0 0 12px">${grpBtn(false, 'วันนี้')}${grpBtn(true, 'ย้อนหลัง')}</div>` : '';
+  const tabs = `${seg}<div class="tabs-row" role="group" aria-label="เลือกรอบส่ง">${routes.map((x, i) => ({x, i})).filter(({x}) => !split || isPastRoute(x) === showPast).map(({x, i}) => `<button class="rtab" type="button" data-act="route" data-id="${x.route_id}" aria-pressed="${x.route_id === ui.routeId}">${vEmoji(x)} รอบ ${i + 1}: ${esc(shortRoute(x))} (${cD(x.driver_id)})</button>`).join('')}</div>`;
+  if (!r) return `<div class="stack"><section class="card"><p class="muted">ยังไม่มีรอบส่ง ให้ผู้จัดการสร้างรอบส่งที่หน้า “ภาพรวมสาขา”</p></section></div>`;
+  const d = driver(r.driver_id), v = vehicleOf(d.driver_id);
+  const items = DB.ROUTE_PARCEL.filter(x => x.route_id === r.route_id).sort((a, b) => a.delivery_seq - b.delivery_seq);
+  const done = items.filter(x => x.delivery_result === 'ส่งสำเร็จ').length;
+  const waiting = items.filter(x => x.delivery_result === 'คัดแยกที่ศูนย์').length;
+  const rows = items.map(x => {
+    const p = byId('PARCEL', 'parcel_id', x.parcel_id), rc = cust(p.receiver_id), st = stepOf(p);
+    let act = '<span class="muted">✓ ส่งเรียบร้อย</span>';
+    if (st === 1) act = `<button class="btn mini" type="button" data-act="adv" data-id="${p.parcel_id}">รับขึ้นรถ → กำลังนำส่ง</button>`;
+    if (st === 2) act = `<button class="btn mini primary" type="button" data-act="adv" data-id="${p.parcel_id}">ส่งสำเร็จ ✓</button>`;
+    return `<tr><td class="num">#${x.delivery_seq}</td><td><button class="link-trk" type="button" data-act="timeline" data-id="${p.parcel_id}">${esc(p.tracking_no)}</button></td>
+      <td>${esc(rc.full_name)}<div class="sub">${esc(rc.address)}</div></td><td class="num">${kg(p.weight_kg)}</td><td>${chip(x.delivery_result)}</td><td>${act}</td></tr>`;
+  }).join('') || `<tr><td colspan="6" class="empty">ยังไม่มีพัสดุในรอบนี้ ให้ผู้จัดการจัดพัสดุขึ้นรอบส่งที่หน้า “ภาพรวมสาขา”</td></tr>`;
+  return `<div class="stack"><section class="card" aria-labelledby="dr-h"><h2 id="dr-h" class="row"><span class="grow">รายการส่งของคนขับ</span>${routeChip(r.route_status)}</h2>${tabs}
+    <div class="routebox" style="margin-top:16px">
+      <div><b>${fnTag('route_id')} ${routeCode(r)}</b> &nbsp;|&nbsp; <span class="sub">route_date</span> ${esc(r.route_date)} &nbsp;|&nbsp; <span class="sub">route_name</span> ${esc(r.route_name)}</div>
+      <div class="sub">${fnTag('driver_id')} ${cD(d.driver_id)} ${esc(d.full_name)} &nbsp;|&nbsp; ${fnTag('vehicle_id')} ${v ? `${cV(v.vehicle_id)} (${esc(v.plate_no)} · ${esc(v.vehicle_type)})` : 'ไม่มียานพาหนะที่ผูกกับคนขับคนนี้'}</div>
+      <div class="row" style="margin-top:6px"><div class="progress grow" role="progressbar" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="${done}" aria-label="ส่งสำเร็จ"><span style="width:${items.length ? done / items.length * 100 : 0}%"></span></div><b>${done}/${items.length}</b><span class="sub">ส่งสำเร็จ</span>
+      <button class="btn mini primary" type="button" data-act="start-route" ${waiting ? '' : 'disabled'}>ออกรอบ (${waiting} ชิ้น)</button></div>
+    </div></section>
+    <section class="card" aria-label="พัสดุในรอบส่ง"><div class="scroll"><table class="tbl"><thead><tr><th>ลำดับ<small>delivery_seq</small></th><th>เลขติดตาม<small>tracking_no</small></th><th>ผู้รับและที่อยู่<small>CUSTOMER</small></th><th>น้ำหนัก<small>weight_kg</small></th><th>ผลการส่ง<small>delivery_result</small></th><th>อัปเดตผลส่ง</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="hint">กดอัปเดตทีละขั้น ระบบจะเพิ่มแถวใน TRACKING_EVENT, เปลี่ยน PARCEL.current_status และ ROUTE_PARCEL.delivery_result ใน transaction เดียว (ดูคำสั่งที่แถบ SQL ด้านล่าง)</p></section></div>`;
+}
+
+/* ---------- รับพัสดุเข้าระบบ ---------- */
+function field(id, label, fn, path, val, attrs){
+  const err = ui.errors[path];
+  return `<div class="field"><label for="${id}">${label} ${fn ? fnTag(fn) : ''}</label>
+    <input id="${id}" class="inp${err ? ' bad' : ''}" data-f="${path}" value="${esc(val)}" ${attrs || ''} ${err ? `aria-invalid="true" aria-describedby="${id}-e"` : ''}>
+    ${err ? `<p class="msg" id="${id}-e">${esc(err)}</p>` : ''}</div>`;
+}
+function partyBlock(key, title, fn){
+  const p = ui.form[key];
+  const mk = (m, t) => `<button type="button" class="${p.mode === m ? 'on' : ''}" data-act="mode" data-party="${key}" data-mode="${m}" aria-pressed="${p.mode === m}">${t}</button>`;
+  const err = ui.errors[key + '.id'];
+  return `<fieldset class="party"><legend>${title} ${fnTag(fn)}</legend>
+    <div class="seg" role="group" aria-label="${title}: ประเภทลูกค้า">${mk('new', 'ลูกค้าใหม่')}${mk('old', 'ลูกค้าเดิม')}</div>
+    ${p.mode === 'new'
+      ? field(`f-${key}-name`, 'ชื่อ-นามสกุล', 'full_name', key + '.name', p.name, 'maxlength="100" autocomplete="off"')
+        + field(`f-${key}-phone`, 'เบอร์โทร', 'phone', key + '.phone', p.phone, 'maxlength="15" inputmode="tel" placeholder="เช่น 081-234-5678" autocomplete="off"')
+        + field(`f-${key}-address`, 'ที่อยู่', 'address', key + '.address', p.address, 'maxlength="255" autocomplete="off"')
+      : `<div class="field"><label for="f-${key}-id">เลือกจากลูกค้าที่มีอยู่ ${fnTag('customer_id')}</label>
+          <select id="f-${key}-id" class="inp${err ? ' bad' : ''}" data-f="${key}.id" ${err ? `aria-invalid="true" aria-describedby="f-${key}-id-e"` : ''}><option value="">เลือกลูกค้า…</option>${DB.CUSTOMER.map(c => `<option value="${c.customer_id}" ${String(c.customer_id) === String(p.id) ? 'selected' : ''}>${cC(c.customer_id)} ${esc(c.full_name)}</option>`).join('')}</select>
+          ${err ? `<p class="msg" id="f-${key}-id-e">${esc(err)}</p>` : ''}</div>`}
+  </fieldset>`;
+}
+function viewIntake(){
+  const f = ui.form, we = ui.errors.weight;
+  const recent = [...DB.PARCEL].sort((a, b) => b.created_at.localeCompare(a.created_at) || b.parcel_id - a.parcel_id).slice(0, 6);   // เรียงตามเวลารับเข้า ใหม่สุดก่อน
+  const ok = ui.lastIntake ? `<div class="ok-card" role="status"><p>บันทึกสำเร็จ ได้เลขติดตามพัสดุ</p><p><b class="big">${esc(ui.lastIntake.tn)}</b> <span class="sub">(${cP(ui.lastIntake.pid)})</span></p>
+      <div class="actions" style="margin-top:10px"><button class="btn mini primary" type="button" data-act="timeline" data-id="${ui.lastIntake.pid}">ดูสถานะพัสดุนี้</button><button class="btn mini" type="button" data-act="goto" data-v="manager">ดูในภาพรวมสาขา</button></div></div>` : '';
+  return `<div class="grid-intake"><section class="card" aria-labelledby="in-h"><h2 id="in-h">ฟอร์มรับพัสดุใหม่</h2>
+    <div class="chips-row" style="margin:-4px 0 18px"><span class="sub">เติมข้อมูลตัวอย่างให้เร็วขึ้น:</span><button class="chipbtn" type="button" data-act="fill" data-n="1">⚡ #1 สาขาบางเขน</button><button class="chipbtn" type="button" data-act="fill" data-n="2">⚡ #2 สาขาลาดพร้าว</button></div>${ok}
+    <form id="intake-form" novalidate><div class="form-grid">
+      <div class="field"><label for="f-branch">สาขาต้นทาง ${fnTag('origin_branch_id → BRANCH')}</label>
+        <select id="f-branch" class="inp" data-f="branch">${DB.BRANCH.map(b => `<option value="${b.branch_id}" ${String(b.branch_id) === String(f.branch) ? 'selected' : ''}>${cB(b.branch_id)} · ${esc(b.branch_name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="f-weight">น้ำหนักพัสดุ (กิโลกรัม) ${fnTag('weight_kg')}</label>
+        <input id="f-weight" class="inp${we ? ' bad' : ''}" data-f="weight" value="${esc(f.weight)}" inputmode="decimal" placeholder="เช่น 1.50" autocomplete="off" ${we ? 'aria-invalid="true" aria-describedby="f-weight-e"' : ''}>${we ? `<p class="msg" id="f-weight-e">${esc(we)}</p>` : ''}</div>
+      ${partyBlock('sender', 'ผู้ส่ง', 'sender_id → CUSTOMER')}${partyBlock('receiver', 'ผู้รับ', 'receiver_id → CUSTOMER')}
+    </div>
+    <div class="actions"><button class="btn primary" type="submit">✨ บันทึกและออกเลข tracking_no</button><button class="btn" type="button" data-act="clear">ล้างข้อมูล</button></div></form></section>
+    <section class="card" aria-labelledby="rc-h"><h2 id="rc-h">รับเข้าล่าสุด ${fnTag('PARCEL')}</h2>
+      <ol style="list-style:none;margin:0;padding:0;display:grid;gap:12px">${recent.map(p => `<li style="display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between"><div><button class="link-trk" type="button" data-act="timeline" data-id="${p.parcel_id}">${esc(p.tracking_no)}</button><div class="sub">${esc(branch(p.origin_branch_id).branch_name)} · ${esc(p.created_at.slice(11))} · ${kg(p.weight_kg)}</div></div>${chip(p.current_status)}</li>`).join('')}</ol></section></div>`;
+}
+function validate(f){
+  const er = {}, wt = String(f.weight).trim().replace(',', '.');
+  if (!/^\d{1,4}(\.\d{1,2})?$/.test(wt) || parseFloat(wt) <= 0) er.weight = 'ใส่ตัวเลขมากกว่า 0 ทศนิยมไม่เกิน 2 ตำแหน่ง (สูงสุด 9999.99)';
+  ['sender', 'receiver'].forEach(k => {
+    const p = f[k];
+    if (p.mode === 'old'){ if (!p.id) er[k + '.id'] = 'เลือกลูกค้า'; return; }
+    if (!p.name.trim()) er[k + '.name'] = 'กรอกชื่อ-นามสกุล';
+    const digits = p.phone.replace(/\D/g, '').length;
+    if (!/^[0-9+\-\s()]+$/.test(p.phone.trim()) || digits < 9) er[k + '.phone'] = 'กรอกเบอร์โทรอย่างน้อย 9 หลัก ใช้ตัวเลขและขีดกลางเท่านั้น';
+    if (!p.address.trim()) er[k + '.address'] = 'กรอกที่อยู่สำหรับรับ-ส่งพัสดุ';
+  });
+  return er;
+}
+const SAMPLES = {
+  1: {branch: '1', weight: '1.50', sender: {mode: 'new', id: '', name: 'ณฐกันต์ พุฒจีบ', phone: '081-234-5678', address: '99 ซ.พหลโยธิน 40 เขตบางเขน กรุงเทพฯ'}, receiver: {mode: 'new', id: '', name: 'ธนกร สะอาดธนาทรัพย์', phone: '089-765-4321', address: '53 ซ.พหลโยธิน 53 เขตบางเขน กรุงเทพฯ'}},
+  2: {branch: '2', weight: '2.30', sender: {mode: 'new', id: '', name: 'สุภาวดี แสงจันทร์', phone: '086-111-2233', address: '77 ซ.ลาดพร้าว 80 เขตวังทองหลาง กรุงเทพฯ'}, receiver: {mode: 'new', id: '', name: 'ชัยวัฒน์ บุญมา', phone: '082-998-7766', address: '12 ซ.ลาดพร้าว 71 (วังหิน) เขตลาดพร้าว กรุงเทพฯ'}}
+};
+
+/* ---------- ผู้จัดการ ---------- */
+const branchParcels = bid => DB.PARCEL.filter(p => p.origin_branch_id === bid).sort((a, b) => b.created_at.localeCompare(a.created_at) || b.parcel_id - a.parcel_id);
+const branchRoutes = bid => DB.DELIVERY_ROUTE.filter(r => driver(r.driver_id).branch_id === bid);
+function mgrRows(){
+  const q = ui.q.trim().toLowerCase(), bid = ui.branchId;
+  const list = branchParcels(bid).filter(p => (ui.filter < 0 || stepOf(p) === ui.filter) &&
+    (!q || (p.tracking_no + ' ' + cust(p.sender_id).full_name + ' ' + cust(p.receiver_id).full_name).toLowerCase().includes(q)));
+  if (!list.length) return `<tr><td colspan="7" class="empty">ไม่พบพัสดุตามเงื่อนไขที่เลือก</td></tr>`;
+  return list.map(p => {
+    const st = stepOf(p), rp = latestRoute(p.parcel_id), r = rp && byId('DELIVERY_ROUTE', 'route_id', rp.route_id);
+    let act = '';
+    if (st === 0) act = `<button class="btn mini" type="button" data-act="adv" data-id="${p.parcel_id}">คัดแยกที่ศูนย์ →</button>`;
+    else if (st === 1 && !rp){
+      if (ui.assigning === p.parcel_id){
+        const opts = branchRoutes(bid).filter(x => x.route_status !== 'เสร็จสิ้น');
+        act = opts.length ? `<span class="inline-sel"><select id="assign-sel" aria-label="เลือกรอบส่ง">${opts.map(x => `<option value="${x.route_id}">${routeCode(x)} · ${esc(driver(x.driver_id).full_name)}</option>`).join('')}</select><button class="btn mini primary" type="button" data-act="assign-ok" data-id="${p.parcel_id}">จัด</button><button class="btn mini" type="button" data-act="assign-cancel">ยกเลิก</button></span>`
+                          : `<span class="sub">ยังไม่มีรอบส่งของสาขานี้ สร้างรอบใหม่ด้านบนก่อน</span>`;
+      } else act = `<button class="btn mini" type="button" data-act="assign-open" data-id="${p.parcel_id}">จัดขึ้นรอบส่ง</button>`;
+    } else if (st === 1) act = `<span class="sub">รอคนขับรับขึ้นรถ</span>`;
+    else if (st === 2) act = `<span class="sub">อยู่ระหว่างนำส่ง</span>`;
+    return `<tr><td class="nw"><b class="mono">${esc(p.tracking_no)}</b><div class="sub mono">${cP(p.parcel_id)}</div></td>
+      <td>${esc(cust(p.sender_id).full_name)} → ${esc(cust(p.receiver_id).full_name)}<div class="sub">${cC(p.sender_id)} → ${cC(p.receiver_id)}</div></td>
+      <td class="num nw">${kg(p.weight_kg)}</td><td class="nw">${chip(p.current_status)}</td><td class="num nw">${r ? routeCode(r) : '<span class="muted">—</span>'}</td>
+      <td class="num nw">${esc(p.created_at.slice(0, 10))}<br>${esc(p.created_at.slice(11))}</td><td><div class="cell-actions">${act}<button class="btn mini" type="button" data-act="timeline" data-id="${p.parcel_id}">ดูไทม์ไลน์</button></div></td></tr>`;
+  }).join('');
+}
+function viewManager(){
+  const bid = ui.branchId, parcels = branchParcels(bid), today = fmt(clock).slice(0, 10);
+  const drivers = DB.DRIVER.filter(d => d.branch_id === bid);
+  const avail = DB.VEHICLE.filter(v => v.vehicle_status === 'พร้อมใช้งาน' && v.driver_id && driver(v.driver_id).branch_id === bid).length;
+  const cnt = s => parcels.filter(p => stepOf(p) === s).length;
+  const routes = branchRoutes(bid).sort((a, b) => b.route_date.localeCompare(a.route_date) || a.route_id - b.route_id);   // รอบของวันนี้ก่อน แล้วย้อนหลังใหม่→เก่า
+  const bt = `<div class="tabs-row" role="group" aria-label="เลือกสาขา">${DB.BRANCH.map(b => `<button class="rtab" type="button" data-act="branch" data-id="${b.branch_id}" aria-pressed="${b.branch_id === bid}">🏢 สาขา ${cB(b.branch_id)} ${esc(b.branch_name.replace('สาขา', ''))}</button>`).join('')}</div>`;
+  const rc = routes.map(r => {
+    const it = DB.ROUTE_PARCEL.filter(x => x.route_id === r.route_id), dn = it.filter(x => x.delivery_result === 'ส่งสำเร็จ').length, d = driver(r.driver_id);
+    return `<div class="rcard"><div class="row"><b class="grow">${vEmoji(r)} ${routeCode(r)}</b>${routeChip(r.route_status)}</div><div>${esc(shortRoute(r))}</div><div class="sub">คนขับ ${esc(d.full_name)} (${cD(d.driver_id)})</div>
+      <div class="row"><div class="progress grow" aria-hidden="true"><span style="width:${it.length ? dn / it.length * 100 : 0}%"></span></div><span class="sub">${dn}/${it.length} ส่งสำเร็จ</span></div></div>`;
+  }).join('') || '<p class="muted">ยังไม่มีรอบส่งของสาขานี้</p>';
+  const nr = ui.newRoute ? `<form id="route-form" class="inline-sel" style="margin-top:14px"><label for="nr-d" class="sub">คนขับ</label><select id="nr-d" aria-label="คนขับ">${drivers.map(d => `<option value="${d.driver_id}">${cD(d.driver_id)} ${esc(d.full_name)}</option>`).join('')}</select>
+      <label for="nr-n" class="sub">ชื่อเส้นทาง</label><input id="nr-n" class="inp" style="width:240px;min-height:38px;padding:6px 12px" maxlength="100" placeholder="เช่น เส้นทางบางเขน–จตุจักร"><button class="btn mini primary" type="submit">สร้างรอบส่ง</button><button class="btn mini" type="button" data-act="newroute-toggle">ยกเลิก</button></form>` : '';
+  const filt = [['ทั้งหมด', -1, parcels.length], ...STATUS.map((s, i) => [`${i + 1}. ${s}`, i, cnt(i)])];
+  return `<div class="stack">${bt}
+    <div class="kpis">
+      <div class="kpi"><div class="t">พัสดุรับเข้าวันนี้ ${fnTag('PARCEL')}</div><b>${parcels.filter(p => p.created_at.startsWith(today)).length}</b><div class="s">สาขา ${cB(bid)} ${esc(branch(bid).branch_name.replace('สาขา', ''))}</div></div>
+      <div class="kpi"><div class="t">กำลังจัดส่ง (IN_TRANSIT)</div><b>${cnt(2)}</b><div class="s">อยู่ระหว่างนำส่งตามรอบ</div></div>
+      <div class="kpi"><div class="t">ส่งสำเร็จ (DELIVERED)</div><b>${cnt(3)}</b><div class="s">นับจาก current_status</div></div>
+      <div class="kpi"><div class="t">คนขับ / รถพร้อมใช้</div><b>${drivers.length} / ${avail}</b><div class="s">DRIVER / VEHICLE ในสาขานี้</div></div></div>
+    <section class="card" aria-labelledby="rt-h"><h2 id="rt-h" class="row"><span class="grow">รอบส่งของสาขา ${fnTag('DELIVERY_ROUTE')}</span><button class="btn mini" type="button" data-act="newroute-toggle">+ สร้างรอบส่งใหม่</button></h2><div class="rcards">${rc}</div>${nr}</section>
+    <section class="card" aria-labelledby="pl-h"><h2 id="pl-h">รายการพัสดุในสาขา ${cB(bid)} ${esc(branch(bid).branch_name.replace('สาขา', ''))} (List View)</h2>
+      <div class="row" style="margin-bottom:14px"><div class="chips-row" style="margin:0">${filt.map(([t, i, n]) => `<button type="button" class="chipbtn" data-act="filter" data-i="${i}" aria-pressed="${ui.filter === i}">${t} <small>${n}</small></button>`).join('')}</div>
+        <span class="grow"></span><label class="sr" for="mgr-q" style="position:absolute;left:-999px">ค้นหาในรายการ</label><input id="mgr-q" class="inp" style="max-width:260px;min-height:40px;padding:7px 12px" placeholder="ค้นหา เลขติดตาม / ชื่อ" value="${esc(ui.q)}"></div>
+      <div class="scroll"><table class="tbl"><thead><tr><th>tracking_no<small>parcel_id</small></th><th>sender → receiver</th><th>weight_kg</th><th>current_status</th><th>รอบส่ง<small>route_id</small></th><th>created_at</th><th>ดำเนินการ</th></tr></thead><tbody id="mgr-body">${mgrRows()}</tbody></table></div></section></div>`;
+}
+
+/* ---------- ฐานข้อมูล ---------- */
+function viewDb(){
+  const t = ui.dbTable, cols = SCHEMA[t];
+  const key = r => t === 'TRACKING_EVENT' ? `${r.parcel_id}-${r.event_seq}` : t === 'ROUTE_PARCEL' ? `${r.route_id}-${r.parcel_id}` : r[cols[0][0]];
+  const wide = c => { const m = /VARCHAR\((\d+)\)/.exec(c[1]); return c[0] !== 'password_hash' && !!m && +m[1] > 50; };
+  const show = (c, v) => v === null || v === undefined ? '<span class="null">NULL</span>'
+    : c[0] === 'password_hash' ? `<span class="mono" title="${esc(v)}">${esc(String(v).slice(0, 24))}…</span>`   // แสดงย่อ เอาเมาส์ชี้เพื่อดูค่าเต็ม
+    : esc(/^DECIMAL/.test(c[1]) ? Number(v).toFixed(2) : v);
+  const rows = DB[t].map(r => `<tr class="${touched.has(t + ':' + key(r)) ? 'flash' : ''}">${cols.map(c => `<td class="${typeof r[c[0]] === 'number' ? 'num ' : ''}${wide(c) ? '' : 'nw'}" ${wide(c) ? 'style="min-width:200px"' : ''}>${show(c, r[c[0]])}</td>`).join('')}</tr>`).join('');
+  const fkTo = {sender_id: 'CUSTOMER', receiver_id: 'CUSTOMER', origin_branch_id: 'BRANCH', parcel_id: 'PARCEL', branch_id: 'BRANCH', driver_id: 'DRIVER', route_id: 'DELIVERY_ROUTE', customer_id: 'CUSTOMER'};
+  return `<div class="stack"><section class="card" aria-labelledby="db-h"><h2 id="db-h">ฐานข้อมูลจำลอง (9 ตาราง)</h2>
+    <div class="chips-row" style="margin:0 0 16px" role="group" aria-label="เลือกตาราง">${TABLES.map(x => `<button type="button" class="chipbtn" data-act="dbtable" data-t="${x}" aria-pressed="${x === t}">${x} <small>${DB[x].length}</small></button>`).join('')}</div>
+    <p class="dbnote"><b class="mono">${t}</b> <span>${esc(TABLE_NOTE[t])}</span></p>
+    <div class="scroll"><table class="tbl"><thead><tr>${cols.map(c => `<th>${c[0]}${c[2] ? c[2].split(', ').map(k => `<span class="keybadge ${k === 'FK' ? 'fk' : ''}">${k}</span>`).join('') : ''}<small>${c[1]}${c[2] && c[2].includes('FK') && fkTo[c[0]] && fkTo[c[0]] !== t ? ' → ' + fkTo[c[0]] : ''}</small></th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="${cols.length}" class="empty">ไม่มีข้อมูล</td></tr>`}</tbody></table></div>
+    <p class="hint">ข้อมูลนี้อยู่ในหน่วยความจำของหน้าเว็บนี้เท่านั้น (จำลองการทำงานของ SQL Server) ทุกหน้าจออ่านและเขียนตารางชุดเดียวกัน ค่าในตารางเป็นตัวเลขจริง (เช่น parcel_id = 101 แสดงเป็น P-101 ในหน้าจออื่น) แถวที่เพิ่งเปลี่ยนจะกะพริบสีเหลือง ปิดหน้านี้หรือกด “รีเซ็ตข้อมูล” เพื่อเริ่มใหม่</p></section></div>`;
+}
+
+const VIEWS = {
+  tracking: {label: 'ติดตามพัสดุ', who: 'ลูกค้า', html: viewTracking},
+  driver:   {label: 'รายการส่งของ', who: 'คนขับ', html: viewDriver},
+  intake:   {label: 'รับพัสดุเข้าระบบ', who: 'เจ้าหน้าที่สาขา', html: viewIntake},
+  manager:  {label: 'ภาพรวมสาขา', who: 'ผู้จัดการ', html: viewManager},
+  db:       {label: 'ฐานข้อมูล', who: '9 ตาราง', html: viewDb}
+};
+
+/* =====================================================================
+   4) วาดหน้าจอ + เหตุการณ์
+   ===================================================================== */
+/* ---------- หน้าล็อกอิน / สมัครสมาชิก ---------- */
+const STEP_WHO = ['เจ้าหน้าที่สาขา', 'ศูนย์คัดแยก', 'คนขับ', 'ถึงผู้รับ'];
+const demoRows = () => ['somchai', 'ornthai', 'admin'].map(u => DB.USER_ACCOUNT.find(a => a.username === u)).filter(Boolean);
+function acctChip(a){
+  const adm = ROLE_KEY[a.role] === 'admin';
+  const name = adm ? 'ผู้ดูแลระบบ' : cust(a.customer_id).full_name;
+  const sub = adm ? 'เข้าได้ทุกหน้าจอ' : `${cC(a.customer_id)} · พัสดุ ${ownParcels(a.customer_id).length} ชิ้น`;
+  return `<button type="button" class="acct" data-act="lg-fill" data-u="${esc(a.username)}"><span class="acct-ico" aria-hidden="true">${adm ? '🛡️' : '👤'}</span><span class="acct-t"><b>${esc(name)}</b><small>${esc(sub)}</small></span><code>${esc(a.username)} · ${esc(DEMO_PW[a.username])}</code></button>`;
+}
+function lgModeSeg(){
+  const mk = (m, t) => `<button type="button" class="${auth.mode === m ? 'on' : ''}" data-act="lg-mode" data-mode="${m}" aria-pressed="${auth.mode === m}">${t}</button>`;
+  return `<div class="seg lg-seg" role="group" aria-label="เลือกระหว่างเข้าสู่ระบบและสมัครสมาชิก">${mk('login', 'เข้าสู่ระบบ')}${mk('register', 'สมัครสมาชิก')}</div>`;
+}
+function loginCard(){
+  const e = auth.errors, adm = auth.role === 'admin';
+  const role = (v, ico, title, desc) => `<label class="role-card"><input class="rc-in" type="radio" name="lg-role" id="lg-role-${v}" value="${v}" ${auth.role === v ? 'checked' : ''}><span class="rc-body"><span class="rc-top"><span class="rc-ico" aria-hidden="true">${ico}</span><b>${title}</b></span><small>${desc}</small></span></label>`;
+  return `
+      <h2>เข้าสู่ระบบ</h2>
+      <p class="muted">เลือกประเภทผู้ใช้ แล้วกรอกบัญชีเพื่อเข้าใช้งาน</p>
+      ${auth.notice ? `<p class="lg-ok" id="lg-notice">✓ สมัครสมาชิกสำเร็จ ชื่อผู้ใช้ของคุณคือ <b>${esc(auth.notice)}</b> กรอกรหัสผ่านที่ตั้งไว้เพื่อเข้าสู่ระบบ</p>` : ''}
+      <fieldset class="lg-roles"><legend class="sr-only">ประเภทผู้ใช้</legend>
+        ${role('user', '👤', 'ผู้ใช้งานทั่วไป', 'ดูสถานะพัสดุที่ฉันส่งหรือรับ')}${role('admin', '🛡️', 'แอดมิน', 'รับพัสดุ จัดรอบส่ง อัปเดตผลส่ง ดูฐานข้อมูล')}
+      </fieldset>
+      <form id="login-form" class="lg-form" novalidate autocomplete="off">
+        <div class="field"><label for="lg-user">ชื่อผู้ใช้</label>
+          <input id="lg-user" class="inp${e.user ? ' bad' : ''}" value="${esc(auth.username)}" placeholder="${adm ? 'เช่น admin' : 'เช่น somchai'}" autocomplete="off" autocapitalize="none" spellcheck="false" ${e.user ? 'aria-invalid="true" aria-describedby="lg-user-e"' : ''}>
+          ${e.user ? `<p class="msg" id="lg-user-e">${esc(e.user)}</p>` : ''}</div>
+        <div class="field"><label for="lg-pass">รหัสผ่าน</label>
+          <div class="pw"><input id="lg-pass" class="inp${e.pass ? ' bad' : ''}" type="${auth.show ? 'text' : 'password'}" value="${esc(auth.password)}" autocomplete="off" spellcheck="false" ${e.pass ? 'aria-invalid="true" aria-describedby="lg-pass-e"' : ''}>
+            <button class="pw-toggle" type="button" data-act="lg-show" aria-pressed="${auth.show}">${auth.show ? 'ซ่อน' : 'แสดง'}</button></div>
+          ${e.pass ? `<p class="msg" id="lg-pass-e">${esc(e.pass)}</p>` : ''}</div>
+        <p class="msg lg-err" id="lg-err" role="alert">${esc(e.form || '')}</p>
+        <button class="btn primary lg-submit" id="lg-submit" type="submit">เข้าสู่ระบบ</button>
+      </form>
+      <p class="lg-switch">ยังไม่มีบัญชี? <button class="link" type="button" data-act="lg-mode" data-mode="register">สมัครสมาชิก</button></p>
+      <div class="demo-box">
+        <p class="demo-h"><b>บัญชีตัวอย่างสำหรับทดลอง</b><span class="sub">กดเพื่อเติมชื่อผู้ใช้และรหัสผ่านให้</span></p>
+        <div class="acct-list">${demoRows().map(acctChip).join('')}</div>
+      </div>
+      <p class="sub lg-note">ตรวจรหัสผ่านในเบราว์เซอร์เพื่อสาธิตเท่านั้น ไม่ส่งข้อมูลออกไปที่ไหน อย่าใช้รหัสผ่านจริงในหน้านี้</p>`;
+}
+function rgField(key, label, o){
+  const id = 'rg-' + key, err = reg.errors[key], pw = !!o.pw;
+  const desc = [o.hint ? id + '-h' : '', err ? id + '-e' : ''].filter(Boolean).join(' ');
+  const input = `<input id="${id}" class="inp${err ? ' bad' : ''}" ${pw ? `type="${reg.show ? 'text' : 'password'}"` : ''} value="${esc(reg[key])}" ${o.attrs || ''} ${err ? 'aria-invalid="true"' : ''} ${desc ? `aria-describedby="${desc}"` : ''}>`;
+  const box = o.toggle ? `<div class="pw">${input}<button class="pw-toggle" type="button" data-act="rg-show" aria-pressed="${reg.show}" aria-controls="rg-password rg-password2">${reg.show ? 'ซ่อน' : 'แสดง'}</button></div>` : input;
+  return `<div class="field"><label for="${id}">${label}</label>${box}${o.hint ? `<p class="sub" id="${id}-h">${o.hint}</p>` : ''}${err ? `<p class="msg" id="${id}-e">${esc(err)}</p>` : ''}</div>`;
+}
+function registerCard(){
+  const text = 'autocomplete="off" spellcheck="false"';
+  return `
+      <h2>สมัครสมาชิก</h2>
+      <p class="muted">สร้างบัญชีผู้ใช้งานทั่วไป เพื่อติดตามพัสดุที่คุณส่งหรือรับ</p>
+      <form id="register-form" class="lg-form" novalidate autocomplete="off">
+        <fieldset class="party"><legend>ข้อมูลของคุณ ${fnTag('CUSTOMER')}</legend>
+          ${rgField('name', 'ชื่อ-นามสกุล', {attrs: `maxlength="100" ${text}`})}
+          ${rgField('phone', 'เบอร์โทร', {attrs: `maxlength="15" inputmode="tel" placeholder="เช่น 081-234-5678" ${text}`})}
+          ${rgField('address', 'ที่อยู่', {attrs: `maxlength="255" ${text}`})}
+        </fieldset>
+        <fieldset class="party"><legend>ข้อมูลเข้าสู่ระบบ ${fnTag('USER_ACCOUNT')}</legend>
+          ${rgField('username', 'ชื่อผู้ใช้', {attrs: `maxlength="20" autocapitalize="none" ${text}`, hint: '4–20 ตัว ใช้ a–z, 0–9, _ และ . ได้ (ไม่แยกตัวพิมพ์เล็กใหญ่)'})}
+          ${rgField('password', 'รหัสผ่าน', {pw: true, toggle: true, attrs: `maxlength="64" ${text}`, hint: '8–64 ตัว ต้องมีทั้งตัวอักษรและตัวเลข'})}
+          ${rgField('password2', 'ยืนยันรหัสผ่าน', {pw: true, attrs: `maxlength="64" ${text}`})}
+        </fieldset>
+        <p class="msg lg-err" id="rg-err" role="alert">${esc(reg.errors.form || '')}</p>
+        <button class="btn primary lg-submit" id="rg-submit" type="submit">สมัครสมาชิก</button>
+      </form>
+      <p class="lg-switch">มีบัญชีอยู่แล้ว? <button class="link" type="button" data-act="lg-mode" data-mode="login">เข้าสู่ระบบ</button></p>
+      <p class="sub lg-note">สมัครได้เฉพาะบัญชีผู้ใช้งานทั่วไป ส่วนบัญชีแอดมินสร้างโดยผู้ดูแลระบบเท่านั้น · การสมัครเพิ่มแถวใหม่ในตาราง CUSTOMER และ USER_ACCOUNT (เก็บรหัสผ่านเป็นค่าแฮช ไม่เก็บรหัสผ่านจริง) · ข้อมูลอยู่ในหน้านี้เท่านั้น จะหายเมื่อรีเฟรชหน้าหรือแอดมินกด “รีเซ็ตข้อมูล” · อย่าใช้รหัสผ่านจริงในหน้านี้</p>`;
+}
+function renderLogin(){
+  $('#login').innerHTML = `
+    <div class="lg-side">
+      <div>
+        <div class="logo" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5v-7Z"/><path d="m3 8.5 9 5.5 9-5.5M12 14v7"/></svg></div>
+        <h1>Parcel Delivery &amp; Tracking System</h1>
+        <p class="lead">ต้นแบบระบบติดตามการขนส่งพัสดุ ตั้งแต่รับพัสดุเข้าระบบจนถึงส่งถึงผู้รับ</p>
+      </div>
+      <ol class="lg-steps" aria-label="สถานะพัสดุ 4 ขั้น">${STATUS.map((s, i) => `<li><span class="n">${i + 1}</span><span><b>${s}</b><small>${STEP_WHO[i]}</small></span></li>`).join('')}</ol>
+      <p class="lg-foot">ข้อมูลทั้งหมดเป็นข้อมูลตัวอย่างที่อยู่ในหน้าเว็บนี้ ใช้เพื่อการสาธิตเท่านั้น บัญชีเก็บในตาราง USER_ACCOUNT โดยรหัสผ่านเป็นค่าแฮช (ระบบจริงต้องแฮชและตรวจที่เซิร์ฟเวอร์) ส่วนข้อมูลพัสดุเป็นชุดเดียวกับที่แอดมินแก้ ผู้ใช้งานทั่วไปจึงเห็นสถานะที่อัปเดตทันที</p>
+    </div>
+    <main class="lg-main"><div class="card lg-card">${lgModeSeg()}${auth.mode === 'register' ? registerCard() : loginCard()}</div></main>`;
+}
+function doLogin(){
+  const u = auth.username.trim(), pw = auth.password, er = {};
+  auth.notice = '';
+  if (!u) er.user = 'กรอกชื่อผู้ใช้';
+  if (!pw) er.pass = 'กรอกรหัสผ่าน';
+  if (!er.user && !er.pass){
+    const acc = findAccount(u), rk = acc && ROLE_KEY[acc.role];
+    if (!acc || !rk || !checkPw(pw, acc.password_hash)){ er.form = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'; auth.password = ''; }
+    else if (rk !== auth.role){
+      er.form = rk === 'admin' ? 'บัญชีนี้เป็นของแอดมิน ให้เลือกประเภท “แอดมิน” ด้านบน' : 'บัญชีนี้เป็นของผู้ใช้งานทั่วไป ให้เลือกประเภท “ผู้ใช้งานทั่วไป” ด้านบน';
+    } else {
+      auth.session = {username: acc.username, role: rk, customer_id: acc.customer_id};
+      Object.assign(auth, {password: '', show: false, errors: {}});
+      const hv = location.hash.replace('#', ''), denied = !!VIEWS[hv] && !canView(hv);
+      ui.view = VIEWS[hv] && canView(hv) ? hv : canView(ui.view) ? ui.view : 'tracking';
+      if (!isAdmin()){ const mine = ownParcels(acc.customer_id), first = mine.find(x => stepOf(x) === 2) || mine[0]; ui.trackNo = ui.trackQuery = first ? first.tracking_no : ''; }
+      try { if (location.hash.replace('#', '') !== ui.view) location.hash = ui.view; } catch (x) {}
+      render(); window.scrollTo({top: 0});
+      toast(`เข้าสู่ระบบแล้ว · ${sessionName()} (${ROLE_NAME[rk]})${denied ? ' · หน้าที่เปิดมาสำหรับแอดมินเท่านั้น' : ''}`, denied);
+      setTimeout(() => { const a = $('#app'); if (a) a.focus({preventScroll: true}); }, 0);
+      return;
+    }
+  }
+  auth.errors = er; renderLogin();
+  const el = $(er.user ? '#lg-user' : '#lg-pass'); if (el) el.focus({preventScroll: true});
+}
+function doRegister(){
+  if (auth.session) return;
+  const er = validateReg(reg), n = Object.keys(er).length;
+  if (n){
+    er.form = `ตรวจข้อมูลอีกครั้ง มี ${n} ช่องที่ยังไม่ครบหรือไม่ถูกต้อง`;
+    reg.errors = er; renderLogin();
+    const el = $('#rg-' + RG_KEYS.find(k => er[k])); if (el) el.focus();
+    return;
+  }
+  const res = register(reg);
+  if (!res.ok){ reg.errors = {[res.field]: res.msg}; renderLogin(); const el = $('#rg-' + res.field); if (el) el.focus(); return; }
+  Object.assign(reg, blankReg());
+  Object.assign(auth, {mode: 'login', role: 'user', username: res.username, password: '', show: false, errors: {}, notice: res.username});
+  renderLogin(); window.scrollTo({top: 0});
+  toast('สมัครสมาชิกสำเร็จ');
+  const p = $('#lg-pass'); if (p) p.focus({preventScroll: true});
+}
+
+function renderHeader(){
+  const adm = isAdmin(), s = auth.session;
+  $('#clock').textContent = '🕒 ' + fmt(clock) + ' · เวลาจำลอง';
+  $('#reset-btn').hidden = !adm;
+  $('#nav').innerHTML = Object.entries(VIEWS).filter(([k]) => canView(k)).map(([k, v]) => `<button class="tab" type="button" data-act="nav" data-v="${k}" ${k === ui.view ? 'aria-current="page"' : ''}><b>${v.label}</b><small>${v.who}</small></button>`).join('');
+  $('#userbox').innerHTML = `<span class="ub-ico" aria-hidden="true">${adm ? '🛡️' : '👤'}</span><span class="ub-txt"><b>${esc(sessionName())}</b><small>${adm ? 'แอดมิน · ' + esc(s.username) : 'ผู้ใช้งานทั่วไป · ' + cC(s.customer_id)}</small></span><button class="btn ghost" type="button" data-act="logout">ออกจากระบบ</button>`;
+}
+function renderDock(){
+  const d = $('#dock'), open = !d.classList.contains('closed');
+  document.body.classList.toggle('dock-open', open);
+  const pl = pulse; pulse = false;
+  d.innerHTML = `<div class="dock-in"><div class="dock-bar"><button class="dock-toggle" type="button" data-act="dock-toggle" aria-expanded="${open}" aria-controls="dock-body"><span class="dock-ico" aria-hidden="true">⌄</span> บันทึกคำสั่ง SQL (จำลอง) <span class="count${pl ? ' pulse' : ''}">${LOG.length}</span></button>
+    <span class="dock-hint">ทุกการกดปุ่มในระบบสร้างคำสั่ง T-SQL ตามโครงสร้างตารางจริง</span><span class="grow" style="flex:1"></span>${LOG.length ? '<button class="btn-mini" type="button" data-act="dock-clear">ล้าง</button>' : ''}</div>
+    <div class="dock-body" id="dock-body">${LOG.length ? LOG.map((e, i) => `<div class="q"><div class="q-h"><b>${esc(e.label)}</b><time>${esc(e.t)}</time><button class="btn-mini" type="button" data-act="copy" data-i="${i}">คัดลอก</button></div><pre>${hl(e.sql)}</pre></div>`).join('') : '<p class="dock-empty">ยังไม่มีคำสั่ง ลองรับพัสดุใหม่หรืออัปเดตสถานะดู แล้วคำสั่ง SQL จะปรากฏที่นี่</p>'}</div></div>`;
+}
+function focusSig(){
+  const a = document.activeElement;
+  if (!a || a === document.body || !a.closest('#app,#nav,#login')) return null;
+  if (a.id) return '#' + a.id;
+  if (a.dataset && a.dataset.act) return '[data-act="' + a.dataset.act + '"]' + ['id', 'v', 't', 'i', 'party', 'mode', 'n', 'tn', 'u', 'day'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${a.dataset[k]}"]`).join('');
+  return null;
+}
+function refocus(sig){ if (sig){ try { const el = $(sig); if (el) el.focus({preventScroll: true}); } catch (e) {} } }
+function render(){
+  const sig = focusSig(), authed = !!auth.session;
+  document.body.classList.toggle('auth-off', !authed);
+  document.body.classList.toggle('role-user', authed && !isAdmin());
+  if (!authed){ renderLogin(); refocus(sig); return; }
+  if ($('#login').firstChild) $('#login').innerHTML = '';
+  if (!canView(ui.view)) ui.view = 'tracking';
+  renderHeader();
+  $('#app').innerHTML = VIEWS[ui.view].html();
+  if (isAdmin()) renderDock(); else document.body.classList.remove('dock-open');
+  refocus(sig);
+}
+let toastTimer;
+function toast(msg, warn){
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (warn ? ' warn' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4200);
+}
+function go(v){
+  if (!VIEWS[v]) return;
+  if (!canView(v)){ toast('หน้านี้สำหรับแอดมินเท่านั้น', true); return; }
+  const changed = ui.view !== v; ui.view = v;
+  try { if (location.hash.replace('#', '') !== v) location.hash = v; } catch (e) {}
+  render(); if (changed) window.scrollTo({top: 0});
+}
+function focusTrk(){ setTimeout(() => { const i = $('#trk-input'); if (i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 0); }
+function doResult(res){ toast(res.ok ? res.msg + ' · ดูคำสั่ง SQL ที่แถบด้านล่าง' : res.msg, !res.ok); render(); }
+const setPath = (o, path, v) => { const k = path.split('.'); const last = k.pop(); k.forEach(x => o = o[x]); o[last] = v; };
+
+const ACT = {
+  nav: el => go(el.dataset.v),
+  goto: el => go(el.dataset.v),
+  'trk-sample': el => { ui.trackNo = ui.trackQuery = el.dataset.tn; render(); focusTrk(); },
+  'sim-next': () => { const p = parcelBy(ui.trackNo); if (p) doResult(advance(p.parcel_id)); },
+  adv: el => doResult(advance(+el.dataset.id)),
+  timeline: el => { const p = byId('PARCEL', 'parcel_id', +el.dataset.id); ui.trackNo = ui.trackQuery = p.tracking_no; go('tracking'); },
+  route: el => { ui.routeId = +el.dataset.id; render(); },
+  'route-day': el => {      // สลับกลุ่ม วันนี้ / ย้อนหลัง โดยเลือกรอบแรกของวันนี้ หรือรอบล่าสุดของกลุ่มย้อนหลัง
+    const past = el.dataset.day === 'past';
+    const list = DB.DELIVERY_ROUTE.filter(x => isPastRoute(x) === past).sort((a, b) => a.route_date.localeCompare(b.route_date) || a.route_id - b.route_id);
+    const x = past ? list[list.length - 1] : list[0];
+    if (x) ui.routeId = x.route_id;
+    render();
+  },
+  'start-route': () => doResult(startRoute(ui.routeId)),
+  branch: el => { ui.branchId = +el.dataset.id; ui.assigning = null; ui.filter = -1; ui.q = ''; ui.newRoute = false; render(); },
+  filter: el => { ui.filter = +el.dataset.i; render(); },
+  'assign-open': el => { ui.assigning = +el.dataset.id; render(); },
+  'assign-cancel': () => { ui.assigning = null; render(); },
+  'assign-ok': el => { const sel = $('#assign-sel'); ui.assigning = null; doResult(assign(+el.dataset.id, sel ? +sel.value : 0)); },
+  'newroute-toggle': () => { ui.newRoute = !ui.newRoute; render(); if (ui.newRoute) setTimeout(() => { const n = $('#nr-n'); n && n.focus(); }, 0); },
+  fill: el => { ui.form = JSON.parse(JSON.stringify(SAMPLES[el.dataset.n])); ui.errors = {}; ui.lastIntake = null; render(); },
+  clear: () => { ui.form = blankForm(ui.form.branch); ui.errors = {}; ui.lastIntake = null; render(); },
+  mode: el => { ui.form[el.dataset.party].mode = el.dataset.mode; ui.errors = {}; render(); },
+  dbtable: el => { ui.dbTable = el.dataset.t; render(); },
+  'dock-toggle': () => { $('#dock').classList.toggle('closed'); renderDock(); const b = $('.dock-toggle'); b && b.focus(); },
+  'dock-clear': () => { LOG = []; renderDock(); },
+  'lg-fill': el => {
+    const a = DB.USER_ACCOUNT.find(x => x.username === el.dataset.u), pw = a && DEMO_PW[a.username]; if (!pw) return;
+    Object.assign(auth, {role: ROLE_KEY[a.role], username: a.username, password: pw, show: false, errors: {}, notice: ''});
+    renderLogin(); const b = $('#lg-submit'); if (b) b.focus({preventScroll: true});
+  },
+  'lg-mode': el => {
+    const m = el.dataset.mode;
+    if (!['login', 'register'].includes(m) || m === auth.mode) return;
+    Object.assign(reg, {password: '', password2: '', show: false, errors: {}});
+    Object.assign(auth, {mode: m, password: '', show: false, errors: {}, notice: ''});
+    renderLogin(); window.scrollTo({top: 0});
+    const t = el.classList.contains('link') ? $(m === 'register' ? '#rg-name' : '#lg-user') : $('.lg-seg [data-mode="' + m + '"]');
+    if (t) t.focus({preventScroll: true});
+  },
+  'rg-show': el => {
+    reg.show = !reg.show;
+    ['rg-password', 'rg-password2'].forEach(id => { const i = $('#' + id); if (i) i.type = reg.show ? 'text' : 'password'; });
+    el.textContent = reg.show ? 'ซ่อน' : 'แสดง'; el.setAttribute('aria-pressed', String(reg.show));
+  },
+  'lg-show': el => {
+    auth.show = !auth.show; const i = $('#lg-pass'); if (i) i.type = auth.show ? 'text' : 'password';
+    el.textContent = auth.show ? 'ซ่อน' : 'แสดง'; el.setAttribute('aria-pressed', String(auth.show));
+  },
+  logout: () => {
+    Object.assign(auth, {session: null, mode: 'login', password: '', show: false, errors: {}, notice: ''}); Object.assign(reg, blankReg());
+    Object.assign(ui, {assigning: null, newRoute: false});
+    try { if (location.hash) location.hash = ''; } catch (e) {}
+    render(); window.scrollTo({top: 0}); toast('ออกจากระบบแล้ว');
+    setTimeout(() => { const u = $('#lg-user'); if (u) u.focus({preventScroll: true}); }, 0);
+  },
+  copy: el => {
+    const e = LOG[+el.dataset.i]; if (!e) return;
+    try { navigator.clipboard.writeText(e.sql).then(() => toast('คัดลอกคำสั่ง SQL แล้ว'), () => toast('คัดลอกไม่ได้ในหน้านี้ ให้เลือกข้อความแล้วกด Ctrl+C', true)); }
+    catch (x) { toast('คัดลอกไม่ได้ในหน้านี้ ให้เลือกข้อความแล้วกด Ctrl+C', true); }
+  }
+};
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && ACT[el.dataset.act]) ACT[el.dataset.act](el, e); });
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'lg-user' || t.id === 'lg-pass'){
+    const k = t.id === 'lg-user' ? 'user' : 'pass';
+    auth[k === 'user' ? 'username' : 'password'] = t.value;
+    if (auth.errors[k] || auth.errors.form){            // ล้างเฉพาะข้อความของช่องที่กำลังพิมพ์ (กับข้อความรวม)
+      delete auth.errors[k]; delete auth.errors.form;
+      const m = $('#lg-err'); if (m) m.textContent = '';
+      const n = $('#lg-' + k + '-e'); if (n) n.remove();
+      t.classList.remove('bad'); t.removeAttribute('aria-invalid'); t.removeAttribute('aria-describedby');
+    }
+    return;
+  }
+  if (t.id && t.id.slice(0, 3) === 'rg-' && RG_KEYS.includes(t.id.slice(3))){
+    const k = t.id.slice(3);
+    reg[k] = t.value;
+    if (reg.errors[k] || reg.errors.form){               // ล้างเฉพาะข้อความของช่องที่กำลังพิมพ์ (กับข้อความรวม) ไม่วาดหน้าใหม่ เพื่อไม่ให้โฟกัสหลุด
+      delete reg.errors[k]; delete reg.errors.form;
+      const m = $('#rg-err'); if (m) m.textContent = '';
+      const n = $('#rg-' + k + '-e'); if (n) n.remove();
+      t.classList.remove('bad'); t.removeAttribute('aria-invalid');
+      const h = $('#rg-' + k + '-h'); if (h) t.setAttribute('aria-describedby', h.id); else t.removeAttribute('aria-describedby');
+    }
+    return;
+  }
+  if (t.dataset && t.dataset.f) setPath(ui.form, t.dataset.f, t.value);
+  else if (t.id === 'trk-input') ui.trackQuery = t.value;
+  else if (t.id === 'mgr-q'){ ui.q = t.value; const b = $('#mgr-body'); if (b) b.innerHTML = mgrRows(); }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const id = e.target.id;
+  if ((id === 'intake-form' || id === 'route-form') && !isAdmin()){ toast(adminOnly().msg, true); return; }
+  if (id === 'login-form') doLogin();
+  else if (id === 'register-form') doRegister();
+  else if (id === 'trk-form'){ ui.trackQuery = ui.trackQuery.trim(); ui.trackNo = ui.trackQuery; render(); focusTrk(); }
+  else if (id === 'intake-form'){
+    ui.lastIntake = null;
+    ui.errors = validate(ui.form);
+    const keys = Object.keys(ui.errors);
+    if (keys.length){
+      render();
+      const k = keys[0], el = $(k === 'weight' ? '#f-weight' : '#f-' + k.replace('.', '-'));
+      if (el) el.focus(); toast('ตรวจข้อมูลที่ยังไม่ครบหรือไม่ถูกต้อง', true); return;
+    }
+    const res = intake(ui.form);
+    if (res.ok){ ui.lastIntake = {pid: res.pid, tn: res.tn}; ui.form = blankForm(ui.form.branch); ui.errors = {}; }
+    doResult(res);
+  }
+  else if (id === 'route-form'){
+    const res = createRoute(+$('#nr-d').value, $('#nr-n').value);
+    if (!res.ok){ toast(res.msg, true); const n = $('#nr-n'); if (n) n.focus(); return; }
+    ui.newRoute = false; ui.routeId = res.id;
+    doResult(res);
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.name === 'lg-role' && t.checked){ auth.role = t.value; auth.errors = {}; renderLogin(); const r = $('#lg-role-' + t.value); if (r) r.focus({preventScroll: true}); }
+});
+window.addEventListener('hashchange', () => {
+  const v = location.hash.replace('#', '');
+  if (!VIEWS[v]) return;
+  if (!auth.session){ ui.view = v; return; }              // จำหน้าที่เปิดมา ไว้ไปต่อหลังล็อกอิน
+  if (!canView(v)){ toast('หน้านี้สำหรับแอดมินเท่านั้น', true); try { location.hash = ui.view; } catch (x) {} return; }
+  if (v !== ui.view){ ui.view = v; render(); }
+});
+$('#fields-toggle').addEventListener('change', e => document.body.classList.toggle('fields-off', !e.target.checked));
+$('#reset-btn').addEventListener('click', () => {
+  if (!isAdmin()) return;
+  seed(); Object.assign(ui, {trackNo: 'TRK-2026001', trackQuery: 'TRK-2026001', routeId: 1, branchId: 1, filter: -1, q: '', assigning: null, newRoute: false, form: blankForm(1), errors: {}, lastIntake: null});
+  render(); toast('รีเซ็ตข้อมูลตัวอย่างแล้ว');
+});
+
+seed();
+(function init(){ const v = location.hash.replace('#', ''); if (VIEWS[v]) ui.view = v; render(); })();
+})();
+</script>
+</body>
+</html>
